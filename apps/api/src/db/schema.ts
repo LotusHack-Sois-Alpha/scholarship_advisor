@@ -1,0 +1,138 @@
+import {
+  pgTable,
+  text,
+  numeric,
+  timestamp,
+  uuid,
+  integer,
+  primaryKey,
+} from "drizzle-orm/pg-core";
+
+// ─── Users ────────────────────────────────────────────────────────────────────
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: text("role", { enum: ["student", "institution"] }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// ─── Students ─────────────────────────────────────────────────────────────────
+export const students = pgTable("students", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" })
+    .unique(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  gradeLevel: text("grade_level"),
+  gpa: numeric("gpa", { precision: 3, scale: 2 }),
+  fieldsOfInterest: text("fields_of_interest").array(),
+  targetSchools: text("target_schools").array(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// ─── Institutions ─────────────────────────────────────────────────────────────
+export const institutions = pgTable("institutions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" })
+    .unique(),
+  organizationName: text("organization_name").notNull(),
+  contactEmail: text("contact_email").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// ─── Scholarships ─────────────────────────────────────────────────────────────
+export const scholarships = pgTable("scholarships", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  organization: text("organization").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }),
+  deadline: timestamp("deadline"),
+  description: text("description"),
+  requirements: text("requirements").array(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ─── Roadmap tasks ────────────────────────────────────────────────────────────
+export const roadmapTasks = pgTable("roadmap_tasks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  studentId: uuid("student_id")
+    .notNull()
+    .references(() => students.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status", {
+    enum: ["backlog", "in_progress", "review", "done"],
+  })
+    .notNull()
+    .default("backlog"),
+  dueDate: timestamp("due_date"),
+  priority: integer("priority").default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ─── Events ───────────────────────────────────────────────────────────────────
+export const events = pgTable("events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  description: text("description"),
+  location: text("location"),
+  eventDate: timestamp("event_date"),
+  category: text("category"),
+  sourceUrl: text("source_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ─── Teams ────────────────────────────────────────────────────────────────────
+export const teams = pgTable("teams", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  focus: text("focus"),
+  description: text("description"),
+  maxMembers: integer("max_members").default(8),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ─── Team Members ─────────────────────────────────────────────────────────────
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.teamId, t.studentId] }) })
+);
+
+// ─── Student Scholarships (applications) ────────────────────────────────────
+export const studentScholarships = pgTable(
+  "student_scholarships",
+  {
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    scholarshipId: uuid("scholarship_id")
+      .notNull()
+      .references(() => scholarships.id, { onDelete: "cascade" }),
+    matchScore: numeric("match_score", { precision: 5, scale: 2 }),
+    status: text("status", {
+      enum: ["matched", "applied", "shortlisted", "awarded", "rejected"],
+    })
+      .notNull()
+      .default("matched"),
+    appliedAt: timestamp("applied_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.studentId, t.scholarshipId] }) })
+);

@@ -1,0 +1,16 @@
+{
+  "name": "hunter",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "build": "pnpm --parallel -r build",
+    "lint": "pnpm --parallel -r lint",
+    "db:generate": "pnpm --filter @hunter/api db:generate",
+    "db:migrate": "pnpm --filter @hunter/api db:migrate",
+    "db:studio": "pnpm --filter @hunter/api db:studio"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}
