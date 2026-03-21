@@ -39,7 +39,7 @@ export default function StudentLayout({
             </Link>
             <Link
               className="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
-              href="#"
+              href="/student/events"
             >
               Events
             </Link>
