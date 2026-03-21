@@ -80,6 +80,18 @@ export const studentProfiles = pgTable("student_profiles", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// ─── Scholarships ─────────────────────────────────────────────────────────────
+export const scholarships = pgTable("scholarships", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  organization: text("organization").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }),
+  deadline: timestamp("deadline"),
+  description: text("description"),
+  requirements: text("requirements").array(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // ─── Roadmap tasks ────────────────────────────────────────────────────────────
 export const roadmapTasks = pgTable("roadmap_tasks", {
   id: uuid("id").primaryKey().defaultRandom(),
