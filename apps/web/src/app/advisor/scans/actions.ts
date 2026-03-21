@@ -56,20 +56,18 @@ export async function submitStudentProfileScan(
   const background = getStringField(formData, "background");
   const consultantNotes = getStringField(formData, "consultantNotes");
 
-  const files = existingFilesInfo
-    .map((fileStr) => {
-      try {
-        return JSON.parse(fileStr);
-      } catch (e) {
-        return {
-          filename: fileStr,
-          mimeType: "application/octet-stream",
-          base64Data: "",
-          size: 0,
-        };
-      }
-    });
-
+  const files = existingFilesInfo.map((fileStr) => {
+    try {
+      return JSON.parse(fileStr);
+    } catch (e) {
+      return {
+        filename: fileStr,
+        mimeType: "application/octet-stream",
+        base64Data: "",
+        size: 0,
+      };
+    }
+  });
 
   if (!studentName) {
     return {
@@ -89,7 +87,9 @@ export async function submitStudentProfileScan(
     const newUploads = await Promise.all(
       files.map(async (file) => {
         if (file.size > MAX_FILE_SIZE_BYTES) {
-          throw new Error(`${file.name || file.filename} exceeds the 4 MB file limit.`);
+          throw new Error(
+            `${file.name || file.filename} exceeds the 4 MB file limit.`,
+          );
         }
 
         return {
@@ -101,7 +101,7 @@ export async function submitStudentProfileScan(
       }),
     );
 
-    console.log('upload ', newUploads)
+    console.log("upload ", newUploads);
     const uploads = [...newUploads];
 
     const response = await apiRequest<{ analysis: ProfileScanAnalysis }>(

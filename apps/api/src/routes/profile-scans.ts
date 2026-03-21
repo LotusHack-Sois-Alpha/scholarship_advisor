@@ -28,7 +28,10 @@ profileScansRouter.post(
             if (upload.mimeType === "application/pdf" && upload.base64Data) {
               const buffer = Buffer.from(upload.base64Data, "base64");
               const pdfData = await pdfParse(buffer);
-              extractedText = (extractedText ? extractedText + "\n\n" : "") + `--- Content from ${upload.filename} ---\n` + pdfData.text;
+              extractedText =
+                (extractedText ? extractedText + "\n\n" : "") +
+                `--- Content from ${upload.filename} ---\n` +
+                pdfData.text;
             }
           } catch (err) {
             console.error(`Error parsing PDF ${upload.filename}:`, err);
@@ -95,7 +98,6 @@ ${extractedText || "None provided"}
   },
 );
 import { studentProfiles } from "../db/schema";
-
 
 /** GET /profile/me (MVP single user) */
 profileScansRouter.get("", async (req, res, next) => {
