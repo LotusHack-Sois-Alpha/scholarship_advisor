@@ -9,7 +9,7 @@ export default function AdvisorLayout({
     <div className="flex min-h-screen flex-col bg-slate-50">
       <AdvisorNavbar />
       <div className="flex flex-1 overflow-hidden">
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto p-8">
           {children}
         </main>
       </div>
