@@ -1,7 +1,7 @@
 export async function apiRequest<T>(url: string, options?: RequestInit) {
   const apiBase =
-    process.env.API_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
+    // process.env.API_URL ??
+    // process.env.NEXT_PUBLIC_API_URL ??
     "http://localhost:4000";
 
   const headers = new Headers(options?.headers);

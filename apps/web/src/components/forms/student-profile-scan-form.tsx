@@ -11,7 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import {
-  initialProfileScanFormState,
+  ProfileScanFormState,
   submitStudentProfileScan,
 } from "@/app/advisor/scans/actions";
 import { Badge } from "@/components/ui/badge";
@@ -28,11 +28,20 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 
+const initialProfileScanFormState: ProfileScanFormState = {
+  status: "idle",
+};
+
 function SubmitButton() {
   const { pending } = useFormStatus();
 
   return (
-    <Button className="w-full sm:w-auto" size="lg" type="submit" disabled={pending}>
+    <Button
+      className="w-full sm:w-auto"
+      size="lg"
+      type="submit"
+      disabled={pending}
+    >
       {pending ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -80,14 +89,18 @@ export function StudentProfileScanForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={formAction} className="space-y-6">
+          <form
+            action={formAction}
+            className="space-y-6"
+            encType="multipart/form-data"
+          >
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="studentName">Student name</Label>
                 <Input
                   id="studentName"
                   name="studentName"
-                  placeholder="Avery Johnson"
+                  defaultValue="Avery Johnson"
                   required
                 />
               </div>
@@ -96,7 +109,7 @@ export function StudentProfileScanForm() {
                 <Input
                   id="gradeLevel"
                   name="gradeLevel"
-                  placeholder="Grade 12 / Incoming freshman"
+                  defaultValue="Grade 12 / Incoming freshman"
                 />
               </div>
               <div className="space-y-2">
@@ -104,7 +117,7 @@ export function StudentProfileScanForm() {
                 <Input
                   id="targetScholarships"
                   name="targetScholarships"
-                  placeholder="Fulbright, merit scholarships, STEM awards"
+                  defaultValue="Fulbright, merit scholarships, STEM awards"
                 />
               </div>
               <div className="space-y-2">
@@ -112,7 +125,7 @@ export function StudentProfileScanForm() {
                 <Input
                   id="intendedMajors"
                   name="intendedMajors"
-                  placeholder="Computer science, public policy"
+                  defaultValue="Computer science, public policy"
                 />
               </div>
             </div>
@@ -122,7 +135,7 @@ export function StudentProfileScanForm() {
               <Textarea
                 id="background"
                 name="background"
-                placeholder="Summarize academic performance, extracurriculars, awards, volunteer work, and current application goals."
+                defaultValue="Summarize academic performance, extracurriculars, awards, volunteer work, and current application goals."
                 rows={5}
               />
             </div>
@@ -132,7 +145,7 @@ export function StudentProfileScanForm() {
               <Textarea
                 id="consultantNotes"
                 name="consultantNotes"
-                placeholder="Add any context about deadlines, weak areas, or the strategy you want the analysis to consider."
+                defaultValue="Add any context about deadlines, weak areas, or the strategy you want the analysis to consider."
                 rows={4}
               />
             </div>
@@ -322,8 +335,9 @@ export function StudentProfileScanForm() {
                 Waiting for a profile scan
               </h3>
               <p className="mt-3 text-sm leading-7 text-slate-300">
-                Submit the intake form and uploaded files to receive a structured
-                analysis with strengths, weaknesses, and next-step tasks.
+                Submit the intake form and uploaded files to receive a
+                structured analysis with strengths, weaknesses, and next-step
+                tasks.
               </p>
             </div>
           )}

@@ -29,10 +29,6 @@ export interface ProfileScanFormState {
   analysis?: ProfileScanAnalysis;
 }
 
-export const initialProfileScanFormState: ProfileScanFormState = {
-  status: "idle",
-};
-
 function getStringField(formData: FormData, key: string) {
   return formData.get(key)?.toString().trim() ?? "";
 }
@@ -74,7 +70,8 @@ export async function submitStudentProfileScan(
   if (files.length === 0 && !background && !consultantNotes) {
     return {
       status: "error",
-      message: "Upload at least one file or include written context to analyze.",
+      message:
+        "Upload at least one file or include written context to analyze.",
     };
   }
 
@@ -95,7 +92,7 @@ export async function submitStudentProfileScan(
         };
       }),
     );
-
+    console.log('upload ', uploads)
     const response = await apiRequest<{ analysis: ProfileScanAnalysis }>(
       "/profile-scans",
       {
@@ -118,6 +115,7 @@ export async function submitStudentProfileScan(
       analysis: response.analysis,
     };
   } catch (error) {
+    console.log(error);
     return {
       status: "error",
       message:
