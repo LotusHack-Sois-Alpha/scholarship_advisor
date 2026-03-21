@@ -4,7 +4,10 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Save, Bot, ChevronDown, CheckCircle2, Circle, MoreHorizontal, Loader2 } from "lucide-react";
+import { Plus, Save, Bot, ChevronDown, CheckCircle2, Circle, MoreHorizontal, Loader2, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 interface RoadmapPageProps {
   role: "student" | "advisor";
@@ -45,6 +48,14 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [activePhaseFilter, setActivePhaseFilter] = useState<"All" | "Pending">("All");
   const [selectedPhaseIndex, setSelectedPhaseIndex] = useState<number | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newTask, setNewTask] = useState({
+    taskName: "",
+    description: "",
+    date: "", // "YYYY-MM" from input type="month"
+    priority: "medium" as Task["priority"],
+    weight: 0,
+  });
 
   useEffect(() => {
     setSelectedPhaseIndex(null);
@@ -127,6 +138,62 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
     sessionStorage.setItem(`roadmap_${selectedStudentId}`, JSON.stringify(updatedRoadmap));
   };
 
+  const handleAddTask = () => {
+    if (!roadmap || activePhaseIndex === null) return;
+    if (!newTask.taskName || !newTask.date) return;
+
+    // Convert "YYYY-MM" to "MMM YYYY"
+    const [year, month] = newTask.date.split('-');
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const formattedDate = `${monthNames[parseInt(month) - 1]} ${year}`;
+
+    const taskToAdd: Task = {
+      id: Math.random().toString(36).substring(2, 11),
+      taskName: newTask.taskName,
+      description: newTask.description,
+      date: formattedDate,
+      priority: newTask.priority,
+      weight: newTask.weight,
+      status: "not_started",
+    };
+
+    const updatedPhases = roadmap.phases.map((phase, idx) => {
+      if (idx === activePhaseIndex) {
+        return {
+          ...phase,
+          tasks: [...phase.tasks, taskToAdd],
+        };
+      }
+      return phase;
+    });
+
+    const updatedRoadmap = { ...roadmap, phases: updatedPhases };
+    setRoadmap(updatedRoadmap);
+    sessionStorage.setItem(`roadmap_${selectedStudentId}`, JSON.stringify(updatedRoadmap));
+    setIsAddModalOpen(false);
+    setNewTask({
+      taskName: "",
+      description: "",
+      date: "",
+      priority: "medium",
+      weight: 0,
+    });
+  };
+
+  const monthOrder: Record<string, number> = {
+    "Jan": 0, "Feb": 1, "Mar": 2, "Apr": 3, "May": 4, "Jun": 5,
+    "Jul": 6, "Aug": 7, "Sep": 8, "Oct": 9, "Nov": 10, "Dec": 11
+  };
+
+  const parseDateToComparable = (dateStr: string) => {
+    if (!dateStr) return 0;
+    const parts = dateStr.split(' ');
+    if (parts.length < 2) return 0;
+    const mIdx = monthOrder[parts[0]] ?? 0;
+    const yNum = parseInt(parts[1]) || 0;
+    return yNum * 12 + mIdx;
+  };
+
   const currentPhaseIndex = roadmap ? roadmap.phases.findIndex((p) => p.tasks.some((t) => t.status !== "completed")) : 0;
   const activePhaseIndex = selectedPhaseIndex !== null ? selectedPhaseIndex : (currentPhaseIndex === -1 ? 0 : currentPhaseIndex);
   const activePhase = roadmap?.phases[activePhaseIndex];
@@ -145,7 +212,12 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" className="h-10 px-4 bg-white border-slate-200 text-slate-700 font-bold hover:bg-slate-50 shadow-advisor rounded-lg" disabled={isGenerating}>
+              <Button 
+                onClick={() => setIsAddModalOpen(true)}
+                variant="outline" 
+                className="h-10 px-4 bg-white border-slate-200 text-slate-700 font-bold hover:bg-slate-50 shadow-advisor rounded-lg" 
+                disabled={isGenerating || !roadmap}
+              >
                 <Plus className="w-4 h-4 mr-2 text-blue-700" />
                 Add Manual Activity
               </Button>
@@ -353,7 +425,10 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                         </tr>
                       </thead>
                       <tbody>
-                        {activePhase?.tasks.filter(t => activePhaseFilter === "All" || t.status !== "completed").map((task) => (
+                        {(activePhase?.tasks || [])
+                          .filter(t => activePhaseFilter === "All" || t.status !== "completed")
+                          .sort((a, b) => parseDateToComparable(a.date) - parseDateToComparable(b.date))
+                          .map((task) => (
                            <tr key={task.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
                              <td className="py-5 px-8">
                                  <p className="text-base font-bold text-slate-900">{task.taskName}</p>
@@ -488,6 +563,106 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
 
         </div>
       </div>
+
+      {/* Add Task Modal */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <Card className="w-full max-w-[480px] border-none shadow-2xl rounded-xl overflow-hidden bg-white animate-in fade-in zoom-in duration-200">
+            <CardHeader className="px-10 pt-10 pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-700">
+                        <Plus className="w-5 h-5" />
+                    </div>
+                    <CardTitle className="text-2xl font-bold text-slate-900">Add Manual Activity</CardTitle>
+                </div>
+                <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <p className="text-slate-500 text-sm mt-1">Add a strategic personal milestone to track for {activePhase?.phaseName}.</p>
+            </CardHeader>
+            <CardContent className="px-10 pb-10 space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="taskName" className="text-sm font-bold text-slate-700">Activity Title</Label>
+                <Input 
+                  id="taskName" 
+                  placeholder="e.g. Science Fair Research Project" 
+                  className="h-12 border-slate-200 rounded-md focus:ring-blue-500 focus-visible:ring-blue-500"
+                  value={newTask.taskName} 
+                  onChange={(e) => setNewTask({...newTask, taskName: e.target.value})} 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description" className="text-sm font-bold text-slate-700">Description</Label>
+                <Textarea 
+                  id="description" 
+                  placeholder="Describe the goals and key outcomes of this activity..." 
+                  className="min-h-[100px] border-slate-200 rounded-md focus:ring-blue-500 focus-visible:ring-blue-500"
+                  value={newTask.description} 
+                  onChange={(e) => setNewTask({...newTask, description: e.target.value})} 
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="date" className="text-sm font-bold text-slate-700">Target Timeline</Label>
+                  <Input 
+                      id="date" 
+                      type="month" 
+                      className="h-12 border-slate-200 rounded-md focus:ring-blue-500 focus-visible:ring-blue-500"
+                      value={newTask.date} 
+                      onChange={(e) => setNewTask({...newTask, date: e.target.value})} 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="priority" className="text-sm font-bold text-slate-700">Priority Level</Label>
+                  <select 
+                      id="priority" 
+                      className="h-12 w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white cursor-pointer" 
+                      value={newTask.priority} 
+                      onChange={(e) => setNewTask({...newTask, priority: e.target.value as any})}
+                  >
+                    <option value="low">Low Priority</option>
+                    <option value="medium">Medium Priority</option>
+                    <option value="high">High Priority</option>
+                  </select>
+                </div>
+              </div>
+              <div className="space-y-2">
+                  <div className="flex justify-between items-center mr-1">
+                      <Label htmlFor="weight" className="text-sm font-bold text-slate-700">Impact Weight</Label>
+                      <span className="text-[11px] font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">{newTask.weight} pts</span>
+                  </div>
+                <Input 
+                  id="weight" 
+                  type="number" 
+                  min="0" 
+                  max="100" 
+                  className="h-12 border-slate-200 rounded-md focus:ring-blue-500 focus-visible:ring-blue-500"
+                  value={newTask.weight} 
+                  onChange={(e) => setNewTask({...newTask, weight: parseInt(e.target.value) || 0})} 
+                />
+              </div>
+              <div className="flex gap-4 pt-4">
+                <Button 
+                  variant="outline" 
+                  className="flex-1 rounded-2xl h-12 font-bold border-slate-200 text-slate-600 hover:bg-slate-50 transition-all border-2" 
+                  onClick={() => setIsAddModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  className="flex-1 bg-blue-700 hover:bg-blue-800 text-white rounded-2xl h-12 font-bold shadow-lg shadow-blue-200 transition-all" 
+                  onClick={handleAddTask}
+                  disabled={!newTask.taskName || !newTask.date}
+                >
+                  Add Milestone
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
