@@ -17,9 +17,9 @@ export function UniversityMatches({ role }: UniversityMatchesProps) {
   const students = ["Alex Johnson", "Sarah Williams", "Michael Chen", "Emily Davis"];
 
   return (
-    <div className="flex h-full min-h-[calc(100vh-80px)] bg-slate-50/50">
+    <div className="flex h-full bg-slate-50/50">
       {/* Main Content Area */}
-      <div className="flex-1 flex justify-center p-8 overflow-y-auto">
+      <div className="flex-1 flex justify-center overflow-y-auto">
         <div className="w-full flex flex-col space-y-8">
           
           {/* Top Header Section */}
@@ -81,7 +81,7 @@ export function UniversityMatches({ role }: UniversityMatchesProps) {
             <div className="w-full lg:w-[280px] flex-shrink-0 space-y-6">
               
               {/* Filter Card */}
-              <Card className="border-none shadow-[0px_4px_20px_-4px_rgba(0,0,0,0.05)] bg-surface-container-low rounded-2xl overflow-hidden">
+              <Card className="border-none shadow-advisor bg-surface-container-low rounded-2xl overflow-hidden">
                 <CardHeader className="pb-4 pt-6 px-6">
                   <CardTitle className="text-lg font-bold text-slate-900">Quick Filters</CardTitle>
                 </CardHeader>
@@ -154,13 +154,13 @@ export function UniversityMatches({ role }: UniversityMatchesProps) {
             </div>
 
             {/* Right Column: Cards List */}
-            <div className="flex-1 space-y-6">
+            <div className="flex-1 space-y-3">
               
               {/* Match Card 1 */}
-              <Card className="border-none shadow-[0px_4px_20px_-4px_rgba(0,0,0,0.05)] rounded-2xl overflow-hidden relative bg-white group hover:shadow-lg transition-all">
+              <Card className="border-none shadow-advisor rounded-2xl overflow-hidden relative bg-white group hover:shadow-lg transition-all py-1">
                 <div className="absolute top-0 right-0 bg-emerald-700 text-white flex flex-col items-center justify-center px-4 py-2 rounded-bl-xl font-bold z-10 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-wider text-emerald-100 mb-0.5">Match Score</span>
-                  <span className="text-xl leading-none">98%</span>
+                  <span className="text-xs uppercase tracking-wider text-emerald-100 mb-0.5">Match Score</span>
+                  <span className="text-md leading-none">98%</span>
                 </div>
                 <CardContent className="p-8 pb-6 flex flex-col md:flex-row gap-8">
                   <div className="flex-1 space-y-4">
@@ -203,10 +203,10 @@ export function UniversityMatches({ role }: UniversityMatchesProps) {
               </Card>
 
               {/* Match Card 2 */}
-              <Card className="border-none shadow-[0px_4px_20px_-4px_rgba(0,0,0,0.05)] rounded-2xl overflow-hidden relative bg-white group hover:shadow-lg transition-all">
+              <Card className="border-none shadow-advisor rounded-2xl overflow-hidden relative bg-white group hover:shadow-lg transition-all py-1">
                 <div className="absolute top-0 right-0 bg-slate-200 text-slate-700 flex flex-col items-center justify-center px-4 py-2 rounded-bl-xl font-bold z-10">
-                  <span className="text-[10px] uppercase tracking-wider text-slate-500 mb-0.5">Match Score</span>
-                  <span className="text-xl leading-none">84%</span>
+                  <span className="text-xs uppercase tracking-wider text-slate-500 mb-0.5">Match Score</span>
+                  <span className="text-md leading-none">84%</span>
                 </div>
                 <CardContent className="p-8 pb-6 flex flex-col md:flex-row gap-8">
                   <div className="flex-1 space-y-4">
@@ -249,9 +249,9 @@ export function UniversityMatches({ role }: UniversityMatchesProps) {
               </Card>
 
               {/* Match Card 3 */}
-              <Card className="border-none shadow-[0px_4px_20px_-4px_rgba(0,0,0,0.05)] rounded-2xl overflow-hidden relative bg-white group hover:shadow-lg transition-all">
+              <Card className="border-none shadow-advisor rounded-2xl overflow-hidden relative bg-white group hover:shadow-lg transition-all py-1">
                 <div className="absolute top-0 right-0 bg-red-100 text-red-700 flex flex-col items-center justify-center px-4 py-2 rounded-bl-xl font-bold z-10 border-b border-l border-red-200">
-                  <span className="text-[10px] uppercase tracking-wider text-red-600 mb-0.5 flex flex-row items-center gap-1"><span className="material-symbols-outlined text-[12px] font-bold">warning</span> CLOSES TODAY</span>
+                  <span className="text-xs uppercase tracking-wider text-red-600 mb-0.5 flex flex-row items-center gap-1"><span className="material-symbols-outlined text-xs font-bold">warning</span> CLOSES TODAY</span>
                 </div>
                 <CardContent className="p-8 pb-6 flex flex-col md:flex-row gap-8">
                   <div className="flex-1 space-y-4">
@@ -294,7 +294,7 @@ export function UniversityMatches({ role }: UniversityMatchesProps) {
               </Card>
 
               {/* Load More */}
-              <div className="flex justify-center pt-4 pb-12">
+              <div className="flex justify-center pt-4 pb-4">
                 <Button variant="secondary" className="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-8 h-12 rounded-full">
                   Load More Results
                   <span className="material-symbols-outlined ml-2 text-[20px]">expand_more</span>
