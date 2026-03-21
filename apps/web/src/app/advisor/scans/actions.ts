@@ -74,14 +74,6 @@ export async function submitStudentProfileScan(
     };
   }
 
-  if (files.length === 0 && !background && !consultantNotes) {
-    return {
-      status: "error",
-      message:
-        "Upload at least one file or include written context to analyze.",
-    };
-  }
-
   try {
     const uploads = await Promise.all(
       files.map(async (file) => {
