@@ -231,7 +231,7 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                 ) : (
                    <Bot className="w-4 h-4 mr-2" />
                 )}
-                {isGenerating ? "Generating..." : "AI Update Roadmap"}
+                {isGenerating ? "Generating..." : "AI Generate Roadmap"}
               </Button>
             </div>
           </div>
