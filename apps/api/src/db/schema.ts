@@ -48,17 +48,36 @@ export const institutions = pgTable("institutions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
-
-// ─── Scholarships ─────────────────────────────────────────────────────────────
-export const scholarships = pgTable("scholarships", {
+// ─── Student Profiles (MVP minimal) ───────────────────────────────────────────
+export const studentProfiles = pgTable("student_profiles", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  organization: text("organization").notNull(),
-  amount: numeric("amount", { precision: 12, scale: 2 }),
-  deadline: timestamp("deadline"),
-  description: text("description"),
-  requirements: text("requirements").array(),
+  studentName: text("student_name").notNull(),
+  gradeLevel: text("grade_level"),
+  targetScholarships: text("target_scholarships"),
+  intendedMajors: text("intended_majors"),
+  background: text("background"),
+  consultantNotes: text("consultant_notes"),
+
+  // Storing an array of uploaded file URLs or references
+  uploadedFiles: text("uploaded_files").array(),
+
+  // Storing the AI analysis results
+  aiAnalysisSummary: text("ai_analysis_summary"),
+  aiAnalysisStrengths: text("ai_analysis_strengths").array(), // Can store JSON strings
+  aiAnalysisWeaknesses: text("ai_analysis_weaknesses").array(), // Can store JSON strings
+  aiAnalysisRecommendedActions: text("ai_analysis_recommended_actions").array(), // Can store JSON strings
+
+  // Profile Radar / Strength Metrics
+  academicScore: integer("academic_score"),
+  leadershipScore: integer("leadership_score"),
+  impactScore: integer("impact_score"),
+  consistencyScore: integer("consistency_score"),
+  researchScore: integer("research_score"),
+  communicationScore: integer("communication_score"),
+  profileStrength: integer("profile_strength"),
+
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // ─── Roadmap tasks ────────────────────────────────────────────────────────────

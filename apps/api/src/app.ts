@@ -23,6 +23,7 @@ app.use("/scholarships", scholarshipsRouter);
 app.use("/profile", profileRouter);
 app.use("/teams", teamsRouter);
 app.use("/auth", authRouter);
+app.use("/profile", profileRouter);
 app.use("/profile-scans", profileScansRouter);
 app.use("/roadmap", roadmapRouter);
 

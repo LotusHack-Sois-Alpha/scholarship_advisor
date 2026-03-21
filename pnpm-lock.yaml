@@ -33,6 +33,9 @@ importers:
       helmet:
         specifier: ^7.1.0
         version: 7.2.0
+      jsonb:
+        specifier: ^0.1.0
+        version: 0.1.0
       openai:
         specifier: ^6.32.0
         version: 6.32.0(zod@3.25.76)
@@ -3476,6 +3479,10 @@ packages:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
     hasBin: true
+
+  jsonb@0.1.0:
+    resolution: {integrity: sha512-N7PmCjqrnyNy9FEKlIalqsexzkWx5St0Kz36Of8+L2FltVrDMjf2nlIojcGfr/rf8SyHuODm4mLclcq+5NXnrw==}
+    engines: {node: '>= 0.4.0'}
 
   jsonfile@6.2.0:
     resolution: {integrity: sha512-FGuPw30AdOIUTRMC2OMRtQV+jkVj2cfPqSeWXv1NEAJ1qZ5zb1X6z1mFhbfOB/iy3ssJCD+3KuZ8r8C3uVFlAg==}
@@ -8082,6 +8089,8 @@ snapshots:
       minimist: 1.2.8
 
   json5@2.2.3: {}
+
+  jsonb@0.1.0: {}
 
   jsonfile@6.2.0:
     dependencies:
