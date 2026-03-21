@@ -8,6 +8,7 @@
     "lint": "pnpm --parallel -r lint",
     "db:generate": "pnpm --filter @hunter/api db:generate",
     "db:migrate": "pnpm --filter @hunter/api db:migrate",
+    "db:push": "pnpm --filter @hunter/api run db:generate; pnpm --filter @hunter/api run db:migrate",
     "db:studio": "pnpm --filter @hunter/api db:studio"
   },
   "devDependencies": {
