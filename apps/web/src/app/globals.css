@@ -110,7 +110,7 @@
 
 @layer utilities {
   .shadow-advisor {
-    box-shadow: 0px 12px 32px rgba(0, 71, 141, 0.06) !important;
+    box-shadow: 8px 12px 32px rgba(0, 71, 141, 0.06) !important;
   }
 }
 

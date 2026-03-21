@@ -46,7 +46,7 @@ export default function StudentDashboard() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* High Priority Task */}
-          <Card className="md:col-span-2 relative overflow-hidden group bg-white py-8 shadow-advisor border-none">
+          <Card className="md:col-span-2 relative overflow-hidden group bg-white py-6 shadow-advisor border-none">
             <div className="absolute top-0 right-0 p-4">
               <Badge variant="destructive" className="bg-error-container text-on-error-container text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter border-none">
                 High Priority
@@ -64,8 +64,8 @@ export default function StudentDashboard() {
                 Our AI advisor has prepared a template for you.
               </CardDescription>
             </CardHeader>
-            <CardFooter className="pt-6 flex items-center gap-4">
-              <Button className="px-6 h-10 bg-primary text-on-primary rounded-xl font-bold text-sm hover:opacity-90 transition-opacity border-none">
+            <CardFooter className="pt-3 flex items-center gap-4">
+              <Button className="px-6 h-10 bg-primary text-on-primary font-bold text-sm hover:opacity-90 transition-opacity border-none">
                 Resume Draft
               </Button>
               <span className="text-xs text-outline">Est. time: 45 mins</span>
@@ -73,20 +73,20 @@ export default function StudentDashboard() {
           </Card>
 
           {/* Medium Priority Task */}
-          <Card className="bg-surface-container-lowest shadow-advisor flex flex-col group border-none py-8">
-            <CardHeader className="pb-4">
-              <div className="mb-4">
-                <Badge variant="secondary" className="bg-secondary-container text-on-secondary-container text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter border-none">
-                  Required
-                </Badge>
-              </div>
-              <span className="material-symbols-outlined text-secondary mb-4 text-3xl">mail</span>
+          <Card className="bg-surface-container-lowest relative shadow-advisor flex flex-col group border-none py-6">
+            <div className="absolute top-0 left-0 p-4">
+              <Badge variant="secondary" className="bg-secondary-container text-on-secondary-container text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter border-none">
+                Required
+              </Badge>
+            </div>
+            <CardHeader className="mt-8">
+              <span className="material-symbols-outlined text-secondary text-3xl">mail</span>
               <CardTitle className="text-lg font-bold text-blue-900 font-headline">
                 Request Recommendation
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-on-surface-variant text-xs">
+              <p className="text-on-surface-variant">
                 Send formal requests to your 2 selected referees for the Global Leaders Grant.
               </p>
             </CardContent>
@@ -98,7 +98,7 @@ export default function StudentDashboard() {
           </Card>
 
           {/* Small Task / Info Card */}
-          <Card className="bg-surface-container-low rounded-xl flex flex-col border-none py-8 shadow-none">
+          <Card className="bg-surface-container-low flex flex-col border-none py-6 shadow-none">
             <CardHeader>
               <span className="material-symbols-outlined text-tertiary mb-4 text-3xl">
                 verified
@@ -121,7 +121,7 @@ export default function StudentDashboard() {
           </Card>
 
           {/* Goals & Progress Card */}
-          <Card className="md:col-span-2 bg-gradient-to-br from-blue-900 to-blue-800 rounded-xl text-white flex flex-col md:flex-row gap-8 border-none p-8 py-8 shadow-md ring-0">
+          <Card className="md:col-span-2 bg-gradient-to-br rounded-lg from-blue-900 to-blue-800 text-white flex flex-col md:flex-row gap-8 border-none p-8 py-8 shadow-md ring-0">
             <div className="flex-1 flex flex-col">
               <CardTitle className="text-xl font-bold mb-2 font-headline text-white">Summer 2024 Goals</CardTitle>
               <CardDescription className="text-blue-100/80 text-sm mb-6">
@@ -160,21 +160,21 @@ export default function StudentDashboard() {
       {/* Upcoming Deadlines & Recently Completed */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-10">
         {/* Deadlines List */}
-        <div className="space-y-6">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-blue-900 font-headline">
               Upcoming Deadlines
             </h2>
             <span className="material-symbols-outlined text-slate-400">event</span>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-1">
             {[
               { date: "14", month: "JUN", title: "National Merit Scholarship", sub: "Final Essay Submission", left: "3 days left", variant: "error" },
               { date: "22", month: "JUN", title: "Tech Innovators Award", sub: "Project Portfolio Update", left: "11 days left", variant: "primary" },
               { date: "05", month: "JUL", title: "Community Service Grant", sub: "Hours Verification Form", left: "Upcoming", variant: "tertiary" },
               { date: "07", month: "AUG", title: "Charity Event", sub: "Volunteer for 10 hours", left: "Upcoming", variant: "tertiary" }
             ].map((item, i) => (
-              <div key={i} className="flex items-start gap-4 p-4 rounded-xl hover:bg-white transition-all cursor-pointer group">
+              <div key={i} className="flex items-start gap-4 p-4 hover:bg-white transition-all cursor-pointer group">
                 <div className={cn(
                   "flex flex-col items-center justify-center min-w-[50px] py-2 bg-surface-container rounded-lg border-b-4",
                   item.variant === "error" ? "border-error" : item.variant === "primary" ? "border-primary" : "border-tertiary"
@@ -203,11 +203,11 @@ export default function StudentDashboard() {
         </div>
 
         {/* Recently Completed */}
-        <div className="space-y-6">
+        <div className="space-y-4">
           <h2 className="text-2xl font-bold text-blue-900 font-headline">
             Recently Completed
           </h2>
-          <Card className="bg-surface-container-low rounded-xl p-2 border-none shadow-none">
+          <Card className="bg-surface-container-low rounded-lg p-2 border-none shadow-none">
             {[
               { title: "Profile Assessment", time: "Completed yesterday at 4:30 PM", pts: "+150 pts" },
               { title: "Referee List Finalized", time: "Completed 3 days ago", pts: "+50 pts" },
@@ -221,21 +221,21 @@ export default function StudentDashboard() {
                   <span className="material-symbols-outlined icon-fill">check_circle</span>
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-bold text-blue-900 text-sm">{item.title}</h4>
+                  <h4 className="font-bold text-blue-900">{item.title}</h4>
                   <p className="text-[11px] text-slate-500">{item.time}</p>
                 </div>
                 <span className="text-xs font-bold text-tertiary">{item.pts}</span>
               </div>
             ))}
           </Card>
-          <Card className="bg-surface-container p-6 rounded-xl border-none shadow-none flex items-center justify-between">
+          <Card className="bg-surface-container rounded-lg p-6 border-none shadow-none flex flex-row items-center justify-between gap-2">
             <div>
               <p className="text-xs font-bold text-outline mb-1 uppercase tracking-tight">
                 Total Points Earned
               </p>
-              <h3 className="text-2xl font-extrabold text-blue-900">2,450</h3>
+              <h3 className="text-2xl text-center font-extrabold text-blue-900">2,450</h3>
             </div>
-            <Button variant="outline" className="bg-white text-primary text-xs font-bold px-4 h-9 rounded-lg shadow-sm border-none">
+            <Button variant="outline" className="bg-white text-primary text-xs font-bold px-4 rounded-lg shadow-sm border-none">
               View Leaderboard
             </Button>
           </Card>
