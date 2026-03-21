@@ -42,32 +42,29 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
   
   const [selectedStudentId, setSelectedStudentId] = useState<string>(students[0].id);
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [activePhaseFilter, setActivePhaseFilter] = useState<"All" | "Pending">("All");
+  const [selectedPhaseIndex, setSelectedPhaseIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchRoadmap(selectedStudentId);
-  }, [selectedStudentId]);
-
-  const fetchRoadmap = async (studentId: string) => {
-    setIsLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/roadmap/${studentId}`);
-      if (!res.ok) throw new Error("Failed to fetch roadmap");
-      const data = await res.json();
-      setRoadmap(data.roadmap);
-    } catch (err) {
-      console.error(err);
-      // fallback mapping or error state handling later
-    } finally {
-      setIsLoading(false);
+    setSelectedPhaseIndex(null);
+    const cachedRoadmap = sessionStorage.getItem(`roadmap_${selectedStudentId}`);
+    if (cachedRoadmap) {
+      try {
+        setRoadmap(JSON.parse(cachedRoadmap));
+      } catch (e) {
+        console.error("Failed to parse cached roadmap", e);
+        setRoadmap(null);
+      }
+    } else {
+      setRoadmap(null);
     }
-  };
+  }, [selectedStudentId]);
 
   const handleAiUpdate = async () => {
     if (!selectedStudentId) return;
     setIsGenerating(true);
+    setSelectedPhaseIndex(null);
     try {
       const res = await fetch(`${API_URL}/roadmap/generate/${selectedStudentId}`, {
         method: "POST",
@@ -75,6 +72,7 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
       if (!res.ok) throw new Error("Failed to generate roadmap");
       const data = await res.json();
       setRoadmap(data.roadmap);
+      sessionStorage.setItem(`roadmap_${selectedStudentId}`, JSON.stringify(data.roadmap));
     } catch (err) {
       console.error(err);
     } finally {
@@ -89,7 +87,8 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
   const completionPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   const currentPhaseIndex = roadmap ? roadmap.phases.findIndex((p) => p.tasks.some((t) => t.status !== "completed")) : 0;
-  const activePhase = roadmap?.phases[currentPhaseIndex === -1 ? 0 : currentPhaseIndex];
+  const activePhaseIndex = selectedPhaseIndex !== null ? selectedPhaseIndex : (currentPhaseIndex === -1 ? 0 : currentPhaseIndex);
+  const activePhase = roadmap?.phases[activePhaseIndex];
 
   return (
     <div className="flex bg-slate-50/50 min-h-screen">
@@ -154,13 +153,33 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
           )}
 
           {/* Main Layout */}
-          <div className="flex flex-col lg:flex-row gap-8">
-            
-            {/* Left Content */}
-            <div className="flex-1 space-y-8">
+          {!roadmap || roadmap.phases.length === 0 ? (
+            <Card className="border-none shadow-advisor rounded-3xl overflow-hidden bg-white">
+              <CardContent className="py-24 flex flex-col items-center justify-center text-center">
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-4" />
+                    <p className="text-slate-500 font-medium">Generating your personalized roadmap...</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 mb-4">
+                      <Bot className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">No Roadmap Generated</h3>
+                    <p className="text-slate-500 max-w-sm">Click "AI Update Roadmap" to create a personalized multi-year timeline based on your profile and goals.</p>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="flex flex-col lg:flex-row gap-8">
               
-              {/* Strategic Milestones */}
-              <Card className="border-none shadow-advisor rounded-3xl overflow-hidden bg-white">
+              {/* Left Content */}
+              <div className="flex-1 space-y-8">
+                
+                {/* Strategic Milestones */}
+                <Card className="border-none shadow-advisor rounded-3xl overflow-hidden bg-white">
                 <CardContent className="">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-10 gap-4">
                     <div className="flex items-center gap-3">
@@ -189,13 +208,13 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                            <span className="block text-xl font-black text-slate-800 leading-none mt-1">1</span>
                         </div>
                         <div className="flex w-full gap-2">
-                           <div className="flex-1 flex flex-col items-center">
-                             <div className="w-2.5 h-2.5 rounded-full bg-[#408c5c] mb-3 relative z-10 ring-4 ring-white"></div>
-                             <div className="w-full bg-[#4b9e69] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider">Assessment</div>
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(0)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#408c5c] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#4b9e69] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 0 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Assessment</div>
                            </div>
-                           <div className="flex-1 flex flex-col items-center">
-                             <div className="w-2.5 h-2.5 rounded-full bg-[#408c5c] mb-3 relative z-10 ring-4 ring-white"></div>
-                             <div className="w-full bg-[#4b9e69] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider">Foundation</div>
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(1)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#408c5c] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#4b9e69] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 1 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Foundation</div>
                            </div>
                         </div>
                       </div>
@@ -207,16 +226,16 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                            <span className="block text-xl font-black text-slate-800 leading-none mt-1">2</span>
                         </div>
                         <div className="flex w-full gap-2">
-                           <div className="flex-1 flex flex-col items-center relative">
-                             <div className="w-2.5 h-2.5 rounded-full bg-[#3b5bdb] mb-3 relative z-10 ring-4 ring-white"></div>
-                             <div className="w-full bg-[#3b5bdb] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider ring-4 ring-[#eef0fc]">
+                           <div className="flex-1 flex flex-col items-center relative cursor-pointer group" onClick={() => setSelectedPhaseIndex(2)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#3b5bdb] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#3b5bdb] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 2 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "ring-4 ring-[#eef0fc] hover:opacity-90"}`}>
                                Launch
                              </div>
                              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-6 h-[3px] bg-[#3b5bdb] rounded-full"></div>
                            </div>
-                           <div className="flex-1 flex flex-col items-center">
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white"></div>
-                             <div className="w-full bg-[#7cb4b4] text-[#4d7b7b] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider">Deep-dive</div>
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(3)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#7cb4b4] text-[#4d7b7b] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 3 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Deep-dive</div>
                            </div>
                         </div>
                       </div>
@@ -228,17 +247,17 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                            <span className="block text-xl font-black text-slate-800 leading-none mt-1">3</span>
                         </div>
                         <div className="flex w-full gap-2 relative">
-                           <div className="flex-1 flex flex-col items-center">
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white"></div>
-                             <div className="w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider">Leadership</div>
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(4)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 4 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Leadership</div>
                            </div>
-                           <div className="flex-1 flex flex-col items-center">
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white"></div>
-                             <div className="w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider">Test Prep</div>
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(5)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 5 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Test Prep</div>
                            </div>
-                           <div className="flex-[1.1] flex flex-col items-center relative">
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white"></div>
-                             <div className="w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider">Submission</div>
+                           <div className="flex-[1.1] flex flex-col items-center relative cursor-pointer group" onClick={() => setSelectedPhaseIndex(6)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 6 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Submission</div>
                            </div>
                         </div>
                       </div>
@@ -284,13 +303,9 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  {isLoading ? (
+                  {isGenerating ? (
                     <div className="py-20 flex justify-center items-center">
                       <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                    </div>
-                  ) : !roadmap || roadmap.phases.length === 0 ? (
-                    <div className="py-20 text-center text-slate-500">
-                      No roadmap found. Click "AI Update Roadmap" to generate one.
                     </div>
                   ) : (
                     <table className="w-full">
@@ -443,7 +458,8 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                </Card>
             </div>
 
-          </div>
+            </div>
+          )}
 
         </div>
       </div>
