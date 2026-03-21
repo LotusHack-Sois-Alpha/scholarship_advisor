@@ -79,6 +79,10 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
     try {
       const res = await fetch(`${API_URL}/roadmap/generate/${selectedStudentId}`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ currentRoadmap: roadmap }),
       });
       if (!res.ok) throw new Error("Failed to generate roadmap");
       const data = await res.json();
@@ -231,7 +235,7 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                 ) : (
                    <Bot className="w-4 h-4 mr-2" />
                 )}
-                {isGenerating ? "Generating..." : "AI Generate Roadmap"}
+                {isGenerating ? "Generating..." : (roadmap ? "AI Regenerate Roadmap" : "AI Generate Roadmap")}
               </Button>
             </div>
           </div>
@@ -280,7 +284,7 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                       <Bot className="w-8 h-8" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-900 mb-2">No Roadmap Generated</h3>
-                    <p className="text-slate-500 max-w-sm">Click "AI Update Roadmap" to create a personalized multi-year timeline based on your profile and goals.</p>
+                    <p className="text-slate-500 max-w-sm">Click "AI Generate Roadmap" to create a personalized multi-year timeline based on your profile and goals.</p>
                   </>
                 )}
               </CardContent>

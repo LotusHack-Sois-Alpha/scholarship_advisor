@@ -19,7 +19,7 @@ const taskSchema = z.object({
   date: z.string(),
   priority: z.enum(["high", "medium", "low"]),
   weight: z.number().int().min(0).max(100),
-  status: z.literal("not_started"),
+  status: z.enum(["not_started", "in_progress", "completed"]),
 });
 
 const phaseSchema = z.object({
@@ -38,6 +38,7 @@ roadmapRouter.post(
   async (req: Request, res: Response): Promise<void> => {
     try {
       const { studentId } = req.params;
+      const { currentRoadmap } = req.body;
 
       // 1. Fetch student profile
       const [student] = await db
@@ -62,7 +63,7 @@ roadmapRouter.post(
       };
 
       const systemPrompt = buildRoadmapSystemPrompt();
-      const userPrompt = buildRoadmapUserPrompt(profile);
+      const userPrompt = buildRoadmapUserPrompt(profile, currentRoadmap);
 
       // 3. Call OpenAI
       const model = process.env.OPENAI_MODEL || "gpt-4o";
