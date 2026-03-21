@@ -45,6 +45,7 @@ function isFileEntry(value: FormDataEntryValue): value is File {
 }
 
 export async function submitStudentProfileScan(
+  existingFilesInfo: string[],
   _previousState: ProfileScanFormState,
   formData: FormData,
 ): Promise<ProfileScanFormState> {
@@ -55,10 +56,20 @@ export async function submitStudentProfileScan(
   const background = getStringField(formData, "background");
   const consultantNotes = getStringField(formData, "consultantNotes");
 
-  const files = formData
-    .getAll("documents")
-    .filter(isFileEntry)
-    .filter((file) => file.size > 0);
+  const files = existingFilesInfo
+    .map((fileStr) => {
+      try {
+        return JSON.parse(fileStr);
+      } catch (e) {
+        return {
+          filename: fileStr,
+          mimeType: "application/octet-stream",
+          base64Data: "",
+          size: 0,
+        };
+      }
+    });
+
 
   if (!studentName) {
     return {
@@ -75,22 +86,24 @@ export async function submitStudentProfileScan(
   }
 
   try {
-    const uploads = await Promise.all(
+    const newUploads = await Promise.all(
       files.map(async (file) => {
         if (file.size > MAX_FILE_SIZE_BYTES) {
-          throw new Error(`${file.name} exceeds the 4 MB file limit.`);
+          throw new Error(`${file.name || file.filename} exceeds the 4 MB file limit.`);
         }
 
-        const buffer = Buffer.from(await file.arrayBuffer());
-
         return {
-          filename: file.name,
-          mimeType: file.type || "application/octet-stream",
-          base64Data: buffer.toString("base64"),
+          filename: file.name || file.filename,
+          mimeType: file.type || file.mimeType || "application/octet-stream",
+          base64Data: file.base64Data,
           size: file.size,
         };
       }),
     );
+
+    console.log('upload ', newUploads)
+    const uploads = [...newUploads];
+
     const response = await apiRequest<{ analysis: ProfileScanAnalysis }>(
       "/profile-scans",
       {

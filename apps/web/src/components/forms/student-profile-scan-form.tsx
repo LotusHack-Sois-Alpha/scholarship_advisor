@@ -120,14 +120,15 @@ function ProfileStrengthGauge({ score }: { score: number }) {
 
 export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
   const [state, formAction] = useFormState(
-    submitStudentProfileScan,
+    submitStudentProfileScan.bind(null, initialData?.uploadedFiles || []),
     initialProfileScanFormState,
   );
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-
+  console.log('upload ', initialData.uploadedFiles)
   // Show previous analysis if available unless a new scan has completed
   const analysis = useMemo(() => {
-    return state.analysis ||
+    return (
+      state.analysis ||
       (initialData?.aiAnalysisSummary
         ? {
             summary: initialData.aiAnalysisSummary,
@@ -142,7 +143,8 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
             researchScore: initialData.researchScore,
             communicationScore: initialData.communicationScore,
           }
-        : null);
+        : null)
+    );
   }, [state.analysis, initialData]);
 
   const [editedAnalysis, setEditedAnalysis] = useState<any>(null);
@@ -237,7 +239,7 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
   const currentScores = editedAnalysis || analysis || initialData || {};
   const profileStrength = currentScores.profileStrength;
   const radarData = [
-    { category: "Academic", score: currentScores.academicScore},
+    { category: "Academic", score: currentScores.academicScore },
     { category: "Leadership", score: currentScores.leadershipScore },
     { category: "Impact", score: currentScores.impactScore },
     { category: "Consistency", score: currentScores.consistencyScore },
@@ -273,7 +275,7 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
                   id="studentName"
                   name="studentName"
                   placeholder="Full name"
-                  defaultValue={initialData?.studentName }
+                  defaultValue={initialData?.studentName}
                   required
                 />
               </div>
@@ -323,9 +325,7 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
                 id="consultantNotes"
                 name="consultantNotes"
                 placeholder="Add any specific concerns, focus areas, or context you want the analysis to consider."
-                defaultValue={
-                  initialData?.consultantNotes
-                }
+                defaultValue={initialData?.consultantNotes}
                 rows={4}
               />
             </div>
@@ -361,23 +361,48 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
                       Previously Uploaded Files
                     </p>
                     {initialData.uploadedFiles.map(
-                      (filename: string, idx: number) => (
-                        <div
-                          key={idx}
-                          className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 py-2"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="rounded-xl bg-cyan-50 p-2 text-cyan-700">
-                              <FileText className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-slate-900">
-                                {filename}
-                              </p>
+                      (fileStr: string, idx: number) => {
+                        let filename = fileStr;
+                        let base64Data = null;
+                        let mimeType = "application/octet-stream";
+                        try {
+                          const parsed = JSON.parse(fileStr);
+                          if (parsed.filename) {
+                            filename = parsed.filename;
+                            base64Data = parsed.base64Data;
+                            mimeType = parsed.mimeType || mimeType;
+                          }
+                        } catch (e) {
+                          // legacy string filename
+                        }
+
+                        return (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 py-2"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="rounded-xl bg-cyan-50 p-2 text-cyan-700">
+                                <FileText className="h-4 w-4" />
+                              </div>
+                              <div className="min-w-0 flex items-center gap-3">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {filename}
+                                </p>
+                                {base64Data && (
+                                  <a
+                                    href={`data:${mimeType};base64,${base64Data}`}
+                                    download={filename}
+                                    className="text-xs text-blue-600 hover:underline cursor-pointer"
+                                  >
+                                    Download
+                                  </a>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ),
+                        );
+                      },
                     )}
                   </div>
                 )}

@@ -114,7 +114,10 @@ function ProfileStrengthGauge({ score }: { score: number }) {
 }
 
 export function StudentProfileForm({ initialData }: { initialData?: any }) {
-  const [state, formAction] = useFormState(submitStudentProfile, initialState);
+  const [state, formAction] = useFormState(
+    submitStudentProfile,
+    initialState,
+  );
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
   // Use state.analysis if available, otherwise fallback to existing analysis in initialData
@@ -245,23 +248,48 @@ export function StudentProfileForm({ initialData }: { initialData?: any }) {
                       Previously Uploaded Files
                     </p>
                     {initialData.uploadedFiles.map(
-                      (filename: string, idx: number) => (
-                        <div
-                          key={idx}
-                          className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 py-2"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="rounded-xl bg-cyan-50 p-2 text-cyan-700">
-                              <FileText className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-slate-900">
-                                {filename}
-                              </p>
+                      (fileStr: string, idx: number) => {
+                        let filename = fileStr;
+                        let base64Data = null;
+                        let mimeType = "application/octet-stream";
+                        try {
+                          const parsed = JSON.parse(fileStr);
+                          if (parsed.filename) {
+                            filename = parsed.filename;
+                            base64Data = parsed.base64Data;
+                            mimeType = parsed.mimeType || mimeType;
+                          }
+                        } catch (e) {
+                          // legacy string filename
+                        }
+
+                        return (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 py-2"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="rounded-xl bg-cyan-50 p-2 text-cyan-700">
+                                <FileText className="h-4 w-4" />
+                              </div>
+                              <div className="min-w-0 flex items-center gap-3">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {filename}
+                                </p>
+                                {base64Data && (
+                                  <a
+                                    href={`data:${mimeType};base64,${base64Data}`}
+                                    download={filename}
+                                    className="text-xs text-blue-600 hover:underline cursor-pointer"
+                                  >
+                                    Download
+                                  </a>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ),
+                        );
+                      },
                     )}
                   </div>
                 )}

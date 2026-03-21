@@ -3,6 +3,8 @@
 import { apiRequest } from "@/app/api/apiRequest";
 import { revalidatePath } from "next/cache";
 
+
+
 export interface StudentProfileFormState {
   status: "idle" | "success" | "error";
   message?: string;
@@ -38,8 +40,27 @@ export async function submitStudentProfile(
     };
   }
 
-  const uploadedFiles = files.map((file) => file.name);
-
+let uploadedFiles: string[] = [];
+try {
+  const newFiles = await Promise.all(
+    files.map(async (file) => {
+      
+      const buffer = Buffer.from(await file.arrayBuffer());
+      return JSON.stringify({
+        filename: file.name,
+        mimeType: file.type || "application/octet-stream",
+        base64Data: buffer.toString("base64"),
+        size: file.size,
+      });
+    }),
+  );
+  uploadedFiles = [...newFiles];
+} catch (error) {
+  return {
+    status: "error",
+    message: error instanceof Error ? error.message : "Error processing files.",
+  };
+}
   try {
     await apiRequest("/profile/me", {
       method: "POST",

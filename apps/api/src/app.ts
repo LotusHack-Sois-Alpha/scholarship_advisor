@@ -15,7 +15,7 @@ const app: Application = express();
 // ─── Middleware ───────────────────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({ origin: process.env.AUTH_URL ?? "http://localhost:3000" }));
-app.use(express.json({ limit: "15mb" }));
+app.use(express.json({ limit: "50mb" }));
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
 app.use("/health", healthRouter);

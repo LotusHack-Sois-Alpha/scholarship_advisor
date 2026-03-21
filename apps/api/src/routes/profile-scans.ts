@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { openai } from "../services/openai/client";
+import pdfParse from "pdf-parse";
 
 import { eq } from "drizzle-orm";
 import { db } from "../db";
@@ -10,7 +11,7 @@ profileScansRouter.post(
   "/",
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const {
+      let {
         studentName,
         gradeLevel,
         targetScholarships,
@@ -18,7 +19,22 @@ profileScansRouter.post(
         background,
         consultantNotes,
         extractedText,
+        uploads,
       } = req.body;
+
+      if (uploads && Array.isArray(uploads)) {
+        for (const upload of uploads) {
+          try {
+            if (upload.mimeType === "application/pdf" && upload.base64Data) {
+              const buffer = Buffer.from(upload.base64Data, "base64");
+              const pdfData = await pdfParse(buffer);
+              extractedText = (extractedText ? extractedText + "\n\n" : "") + `--- Content from ${upload.filename} ---\n` + pdfData.text;
+            }
+          } catch (err) {
+            console.error(`Error parsing PDF ${upload.filename}:`, err);
+          }
+        }
+      }
 
       const systemPrompt = `You are an expert scholarship advisor. You have been given a student profile and optional supplementary documents.
 Analyze the material and provide a detailed review of the student's profile for scholarship applications.
