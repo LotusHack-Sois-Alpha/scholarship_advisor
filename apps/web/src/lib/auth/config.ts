@@ -9,10 +9,28 @@ export const authConfig: NextAuthConfig = {
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
-      const isOnDashboard = nextUrl.pathname.startsWith("/dashboard");
-      if (isOnDashboard) {
-        return isLoggedIn;
+      const role = auth?.user?.role;
+      const path = nextUrl.pathname;
+      
+      const isAuthPath = path.startsWith("/auth");
+
+      if (isLoggedIn) {
+        if (role === "student") {
+          if (!path.startsWith("/student")) {
+            return Response.redirect(new URL("/student", nextUrl));
+          }
+        } else if (role === "institution") {
+          if (!path.startsWith("/advisor")) {
+            return Response.redirect(new URL("/advisor", nextUrl));
+          }
+        }
+        return true;
       }
+
+      if (!isAuthPath) {
+        return false;
+      }
+
       return true;
     },
     async jwt({ token, user }) {
