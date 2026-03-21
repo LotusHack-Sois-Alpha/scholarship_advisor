@@ -30,8 +30,8 @@ export function AdvisorNavbar({ className }: { className?: string }) {
           <Link href="/advisor/events" className="transition-colors hover:text-foreground/80 text-muted-foreground flex items-center h-16">
             Events
           </Link>
-          <Link href="/advisor/scholarships" className="transition-colors hover:text-foreground/80 text-muted-foreground flex items-center h-16">
-            Scholarships
+          <Link href="/advisor/universities" className="transition-colors hover:text-foreground/80 text-muted-foreground flex items-center h-16">
+            Universities
           </Link>
         </nav>
         <div className="ml-auto flex items-center space-x-5">
