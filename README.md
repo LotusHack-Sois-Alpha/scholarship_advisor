@@ -43,8 +43,11 @@ pnpm install
 # 3. Configure environment
 cp .env.example .env
 # → Edit .env with your values
+cd apps/web
+cp .env.example .env
 
 # 4. Start the database
+cd ../..
 docker-compose up -d postgres
 
 # 5. Run database migrations and seed
@@ -54,19 +57,6 @@ pnpm --filter @hunter/api exec tsx scripts/seed.ts
 
 # 6. Start both apps
 pnpm dev
-```
-
-### Individual Apps
-
-```bash
-# Web (http://localhost:3000)
-cd apps/web && pnpm dev
-
-# API (http://localhost:4000)
-cd apps/api && pnpm dev
-
-# Drizzle Studio (DB GUI)
-pnpm db:studio
 ```
 
 ## Database Migrations & Seeding
