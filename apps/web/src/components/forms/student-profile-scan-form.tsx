@@ -452,14 +452,14 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
           {editedAnalysis ? (
             <>
               {/* Top Widgets: Gauge & Radar */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-900/50 rounded-2xl p-4 border border-white/5">
-                <div className="flex items-center justify-center">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-900/50 rounded-2xl p-4 border border-white/5">
+                <div className="col-span-1 flex items-center justify-center">
                   <ProfileStrengthGauge score={profileStrength} />
                 </div>
-                <div>
+                <div className="col-span-2">
                   <ChartContainer
                     config={{ score: { label: "Score", color: "#10b981" } }}
-                    className="mx-auto aspect-square max-h-[220px]"
+                    className="flex-1 mx-auto max-h-[220px]"
                   >
                     <RadarChart
                       data={radarData}

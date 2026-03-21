@@ -106,19 +106,41 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
         console.error("Failed to fetch student profile", err);
       }
     };
-    fetchProfile();
-    setSelectedPhaseIndex(null);
-    const cachedRoadmap = sessionStorage.getItem(`roadmap_${selectedStudentId}`);
-    if (cachedRoadmap) {
+
+    // Fetch roadmap
+    const fetchRoadmap = async () => {
       try {
-        setRoadmap(JSON.parse(cachedRoadmap));
-      } catch (e) {
-        console.error("Failed to parse cached roadmap", e);
+        const res = await fetch(`${API_URL}/roadmap/${selectedStudentId}`);
+        if (res.ok) {
+          const data = await res.json();
+          const fetchedRoadmap = data.roadmap;
+          if (fetchedRoadmap && fetchedRoadmap.phases && fetchedRoadmap.phases.length > 0) {
+            setRoadmap(fetchedRoadmap);
+            sessionStorage.setItem(`roadmap_${selectedStudentId}`, JSON.stringify(fetchedRoadmap));
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch roadmap from server", err);
+      }
+
+      // Fallback to session storage if server has no info
+      const cachedRoadmap = sessionStorage.getItem(`roadmap_${selectedStudentId}`);
+      if (cachedRoadmap) {
+        try {
+          setRoadmap(JSON.parse(cachedRoadmap));
+        } catch (e) {
+          console.error("Failed to parse cached roadmap", e);
+          setRoadmap(null);
+        }
+      } else {
         setRoadmap(null);
       }
-    } else {
-      setRoadmap(null);
-    }
+    };
+
+    fetchProfile();
+    fetchRoadmap();
+    setSelectedPhaseIndex(null);
   }, [selectedStudentId]);
 
   const handleAiUpdate = async () => {
@@ -141,6 +163,30 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
       console.error(err);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const [isSavingRoadmap, setIsSavingRoadmap] = useState(false);
+
+  const handleManualSave = async () => {
+    if (!selectedStudentId || !roadmap) return;
+    setIsSavingRoadmap(true);
+    try {
+      const res = await fetch(`${API_URL}/roadmap/${selectedStudentId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ roadmap }),
+      });
+      if (!res.ok) throw new Error("Failed to save roadmap");
+      const data = await res.json();
+      setRoadmap(data.roadmap);
+      sessionStorage.setItem(`roadmap_${selectedStudentId}`, JSON.stringify(data.roadmap));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSavingRoadmap(false);
     }
   };
 
@@ -291,6 +337,21 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              {role === "advisor" && roadmap && (
+                <Button 
+                  onClick={handleManualSave}
+                  disabled={isSavingRoadmap}
+                  variant="outline" 
+                  className="h-10 px-4 bg-white border-slate-200 text-slate-700 font-bold hover:bg-slate-50 shadow-advisor rounded-lg" 
+                >
+                  {isSavingRoadmap ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4 mr-2 text-emerald-600" />
+                  )}
+                  {isSavingRoadmap ? "Saving..." : "Save Changes"}
+                </Button>
+              )}
               {role === "advisor" && (
                 <>
                   <Button 

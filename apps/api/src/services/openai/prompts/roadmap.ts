@@ -6,10 +6,21 @@
 export interface StudentProfileInput {
   name: string;
   gradeLevel: string | null;
-  gpa: string | null;
-  fieldsOfInterest: string[] | null;
-  targetSchools: string[] | null;
-  targetProgram: string | null;
+  targetScholarships: string | null;
+  intendedMajors: string | null;
+  background: string | null;
+  consultantNotes: string | null;
+  aiAnalysisSummary: string | null;
+  aiAnalysisStrengths: string[] | null;
+  aiAnalysisWeaknesses: string[] | null;
+  aiAnalysisRecommendedActions: string[] | null;
+  academicScore: number | null;
+  leadershipScore: number | null;
+  impactScore: number | null;
+  consistencyScore: number | null;
+  researchScore: number | null;
+  communicationScore: number | null;
+  profileStrength: number | null;
 }
 
 export const PHASE_NAMES = [
@@ -24,7 +35,7 @@ export const PHASE_NAMES = [
 
 export function buildRoadmapSystemPrompt(): string {
   const currentYear = new Date().getFullYear();
-  return `You are an expert university admissions strategist. Given a student profile and optionally their current roadmap, generate a comprehensive multi-phase roadmap that guides them from initial assessment to final application submission.
+  return `You are an expert university admissions strategist. Given a detailed student profile and optionally their current roadmap, generate a comprehensive multi-phase roadmap that guides them from initial assessment to final application submission. 
 
 Return ONLY a JSON object (no markdown, no extra text) matching this exact schema:
 {
@@ -55,29 +66,54 @@ Rules:
 - Each phase must have 2–5 tasks.
 - IMPORTANT: If a current roadmap is provided, you MUST preserve all tasks that have status "completed" or "in_progress" EXACTLY as they are. Do not remove or change them.
 - You can add new tasks, remove "not_started" tasks, or modify the details of "not_started" tasks to better fit the student's updated profile or to provide a better strategic path.
-- Tasks must be concrete, actionable, and personalized to the student's profile, target schools, and program.
+- Tasks must be concrete, actionable, and personalized to the student's profile, including their strengths, weaknesses, and recommended actions.
 - Assign weight scores that reflect how impactful each task is for the student's application.
 - Dates should be realistic and align with the year mapping above.
 - All NEW tasks should have status "not_started".
 - priority should reflect urgency: "high" for time-sensitive or critical tasks, "medium" for important but flexible, "low" for nice-to-have.`;
 }
 
-export function buildRoadmapUserPrompt(profile: StudentProfileInput, currentRoadmap?: any): string {
+export function buildRoadmapUserPrompt(
+  profile: StudentProfileInput,
+  currentRoadmap?: any
+): string {
   let prompt = `Student Profile:
 Name: ${profile.name}
 Grade Level: ${profile.gradeLevel || "N/A"}
-GPA: ${profile.gpa || "N/A"}
-Fields of Interest: ${profile.fieldsOfInterest?.join(", ") || "N/A"}
-Target Schools: ${profile.targetSchools?.join(", ") || "N/A"}
-Target Program: ${profile.targetProgram || "N/A"}
+Intended Majors: ${profile.intendedMajors || "N/A"}
+Target Scholarships: ${profile.targetScholarships || "N/A"}
+Background: ${profile.background || "N/A"}
+Consultant Notes: ${profile.consultantNotes || "N/A"}
 
-Current Date: ${new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+AI Analysis Summary: ${profile.aiAnalysisSummary || "N/A"}
+Strengths: ${profile.aiAnalysisStrengths?.join(", ") || "N/A"}
+Weaknesses: ${profile.aiAnalysisWeaknesses?.join(", ") || "N/A"}
+Recommended Actions: ${profile.aiAnalysisRecommendedActions?.join(", ") || "N/A"}
+
+Profile scores:
+- Academic: ${profile.academicScore || "N/A"}
+- Leadership: ${profile.leadershipScore || "N/A"}
+- Impact: ${profile.impactScore || "N/A"}
+- Consistency: ${profile.consistencyScore || "N/A"}
+- Research: ${profile.researchScore || "N/A"}
+- Communication: ${profile.communicationScore || "N/A"}
+Overall profile strength: ${profile.profileStrength || "N/A"}
+
+Current Date: ${new Date().toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  })}
 
 Generate a personalized 7-phase roadmap for this student.`;
 
   if (currentRoadmap) {
-    prompt += `\n\nExisting Roadmap Data (Preserve "completed" and "in_progress" tasks):\n${JSON.stringify(currentRoadmap, null, 2)}`;
+    prompt += `\n\nExisting Roadmap Data (Preserve "completed" and "in_progress" tasks):\n${JSON.stringify(
+      currentRoadmap,
+      null,
+      2
+    )}`;
   }
 
   return prompt;
 }
+

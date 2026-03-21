@@ -91,13 +91,23 @@ export const scholarships = pgTable("scholarships", {
   requirements: text("requirements").array(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+// ─── Roadmaps ────────────────────────────────────────────────────────────────
+export const roadmaps = pgTable("roadmaps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  studentProfileId: uuid("student_profile_id")
+    .notNull()
+    .references(() => studentProfiles.id, { onDelete: "cascade" })
+    .unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // ─── Roadmap tasks ────────────────────────────────────────────────────────────
 export const roadmapTasks = pgTable("roadmap_tasks", {
   id: uuid("id").primaryKey().defaultRandom(),
-  studentId: uuid("student_id")
+  roadmapId: uuid("roadmap_id")
     .notNull()
-    .references(() => students.id, { onDelete: "cascade" }),
+    .references(() => roadmaps.id, { onDelete: "cascade" }),
   phase: integer("phase").notNull(),
   phaseName: text("phase_name").notNull(),
   title: text("title").notNull(),
