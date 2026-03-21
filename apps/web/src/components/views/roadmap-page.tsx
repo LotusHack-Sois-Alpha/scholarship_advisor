@@ -67,6 +67,8 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
     weight: 0,
   });
 
+  const [requestStatus, setRequestStatus] = useState<"none" | "pending">("none");
+
   useEffect(() => {
     const fetchStudents = async () => {
       try {
@@ -289,27 +291,31 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <Button 
-                onClick={() => setIsAddModalOpen(true)}
-                variant="outline" 
-                className="h-10 px-4 bg-white border-slate-200 text-slate-700 font-bold hover:bg-slate-50 shadow-advisor rounded-lg" 
-                disabled={isGenerating || !roadmap}
-              >
-                <Plus className="w-4 h-4 mr-2 text-blue-700" />
-                Add Manual Activity
-              </Button>
-              <Button 
-                onClick={handleAiUpdate}
-                disabled={isGenerating}
-                className="h-10 px-4 bg-blue-700 hover:bg-blue-800 text-white font-bold shadow-advisor rounded-lg"
-              >
-                {isGenerating ? (
-                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                   <Bot className="w-4 h-4 mr-2" />
-                )}
-                {isGenerating ? "Generating..." : (roadmap ? "AI Regenerate Roadmap" : "AI Generate Roadmap")}
-              </Button>
+              {role === "advisor" && (
+                <>
+                  <Button 
+                    onClick={() => setIsAddModalOpen(true)}
+                    variant="outline" 
+                    className="h-10 px-4 bg-white border-slate-200 text-slate-700 font-bold hover:bg-slate-50 shadow-advisor rounded-lg" 
+                    disabled={isGenerating || !roadmap}
+                  >
+                    <Plus className="w-4 h-4 mr-2 text-blue-700" />
+                    Add Manual Activity
+                  </Button>
+                  <Button 
+                    onClick={handleAiUpdate}
+                    disabled={isGenerating}
+                    className="h-10 px-4 bg-blue-700 hover:bg-blue-800 text-white font-bold shadow-advisor rounded-lg"
+                  >
+                    {isGenerating ? (
+                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                       <Bot className="w-4 h-4 mr-2" />
+                    )}
+                    {isGenerating ? "Generating..." : (roadmap ? "AI Regenerate Roadmap" : "AI Generate Roadmap")}
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
@@ -361,7 +367,25 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                           <Bot className="w-8 h-8" />
                         </div>
                         <h3 className="text-xl font-bold text-slate-900 mb-2">No Roadmap Generated</h3>
-                        <p className="text-slate-500 max-w-sm">Click "AI Generate Roadmap" to create a personalized multi-year timeline based on your profile and goals.</p>
+                        {role === "advisor" ? (
+                          <p className="text-slate-500 max-w-sm">Click "AI Generate Roadmap" to create a personalized multi-year timeline based on your profile and goals.</p>
+                        ) : (
+                          <div className="flex flex-col items-center gap-4">
+                            <p className="text-slate-500 max-w-sm">You do not have a roadmap yet. Please request one from your advisor.</p>
+                            <Button 
+                              onClick={() => setRequestStatus("pending")}
+                              disabled={requestStatus === "pending"}
+                              className={`h-12 px-6 ${requestStatus === 'pending' ? 'bg-slate-100 text-slate-500' : 'bg-blue-700 text-white hover:bg-blue-800'} font-bold rounded-xl shadow-lg transition-all`}
+                            >
+                              {requestStatus === "pending" ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                  Pending response from advisor
+                                </>
+                              ) : "Request for Roadmap"}
+                            </Button>
+                          </div>
+                        )}
                       </>
                     )}
                   </CardContent>
@@ -657,13 +681,15 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                             </div>
                         </div>
 
-                        <Button 
-                            onClick={() => setIsEditingObjectives(true)}
-                            variant="outline" 
-                            className="w-full border-dashed border-2 border-slate-200 text-slate-500 font-bold hover:bg-slate-50 hover:border-slate-300 rounded-xl h-11"
-                        >
-                            + Modify Objectives
-                        </Button>
+                        {role === "advisor" && (
+                          <Button 
+                              onClick={() => setIsEditingObjectives(true)}
+                              variant="outline" 
+                              className="w-full border-dashed border-2 border-slate-200 text-slate-500 font-bold hover:bg-slate-50 hover:border-slate-300 rounded-xl h-11"
+                          >
+                              + Modify Objectives
+                          </Button>
+                        )}
                         </>
                      )}
                   </CardContent>
