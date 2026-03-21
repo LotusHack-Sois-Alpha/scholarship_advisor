@@ -146,7 +146,7 @@ export default function AdvisorDashboard() {
       
 
       {/* Main Content */}
-      <main className="flex-1 p-8 overflow-y-auto w-full max-w-7xl mx-auto">
+      <main className="flex-1 overflow-y-auto w-full mx-auto">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-start justify-between mb-8 gap-4">
           <div>
