@@ -31,6 +31,7 @@ export const students = pgTable("students", {
   gpa: numeric("gpa", { precision: 3, scale: 2 }),
   fieldsOfInterest: text("fields_of_interest").array(),
   targetSchools: text("target_schools").array(),
+  targetProgram: text("target_program"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -66,15 +67,20 @@ export const roadmapTasks = pgTable("roadmap_tasks", {
   studentId: uuid("student_id")
     .notNull()
     .references(() => students.id, { onDelete: "cascade" }),
+  phase: integer("phase").notNull(),
+  phaseName: text("phase_name").notNull(),
   title: text("title").notNull(),
   description: text("description"),
+  date: text("date"),
   status: text("status", {
-    enum: ["backlog", "in_progress", "review", "done"],
+    enum: ["not_started", "in_progress", "completed"],
   })
     .notNull()
-    .default("backlog"),
-  dueDate: timestamp("due_date"),
-  priority: integer("priority").default(0),
+    .default("not_started"),
+  priorityLabel: text("priority_label", {
+    enum: ["high", "medium", "low"],
+  }).default("medium"),
+  weight: integer("weight").default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

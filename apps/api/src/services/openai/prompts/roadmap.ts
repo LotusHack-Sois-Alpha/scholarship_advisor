@@ -1,0 +1,70 @@
+/**
+ * Prompt builder for AI Roadmap generation.
+ * Produces a structured 7-phase roadmap based on a student's profile.
+ */
+
+export interface StudentProfileInput {
+  name: string;
+  gradeLevel: string | null;
+  gpa: string | null;
+  fieldsOfInterest: string[] | null;
+  targetSchools: string[] | null;
+  targetProgram: string | null;
+}
+
+export const PHASE_NAMES = [
+  "Assessment",
+  "Foundation",
+  "Launch",
+  "Deep-dive",
+  "Leadership",
+  "Test Prep",
+  "Submission",
+] as const;
+
+export function buildRoadmapSystemPrompt(): string {
+  return `You are an expert university admissions strategist. Given a student profile, generate a comprehensive multi-phase roadmap that guides them from initial assessment to final application submission.
+
+Return ONLY a JSON object (no markdown, no extra text) matching this exact schema:
+{
+  "phases": [
+    {
+      "phase": 1,
+      "phaseName": "Assessment",
+      "tasks": [
+        {
+          "taskName": "string — short activity name",
+          "description": "string — one-line detail (focus area, institution, etc.)",
+          "date": "string — target month and year, e.g. 'Jun 2025'",
+          "priority": "high" | "medium" | "low",
+          "weight": number (0–100, importance score),
+          "status": "not_started"
+        }
+      ]
+    }
+  ]
+}
+
+Rules:
+- Exactly 7 phases in this order: Assessment, Foundation, Launch, Deep-dive, Leadership, Test Prep, Submission.
+- Each phase must have 2–5 tasks.
+- Tasks must be concrete, actionable, and personalized to the student's profile, target schools, and program.
+- Assign weight scores that reflect how impactful each task is for the student's application.
+- Dates should be realistic and span roughly 2–3 years from the current date.
+- All tasks should have status "not_started".
+- priority should reflect urgency: "high" for time-sensitive or critical tasks, "medium" for important but flexible, "low" for nice-to-have.`;
+}
+
+export function buildRoadmapUserPrompt(profile: StudentProfileInput): string {
+  return `Student Profile:
+Name: ${profile.name}
+Grade Level: ${profile.gradeLevel || "N/A"}
+GPA: ${profile.gpa || "N/A"}
+Fields of Interest: ${profile.fieldsOfInterest?.join(", ") || "N/A"}
+Target Schools: ${profile.targetSchools?.join(", ") || "N/A"}
+Target Program: ${profile.targetProgram || "N/A"}
+
+Current Date: ${new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+
+Generate a personalized 7-phase roadmap for this student.`;
+}

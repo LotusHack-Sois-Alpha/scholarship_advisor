@@ -7,6 +7,7 @@ import { profileRouter } from "./routes/profile";
 import { teamsRouter } from "./routes/teams";
 import { authRouter } from "./routes/auth";
 import { profileScansRouter } from "./routes/profile-scans";
+import { roadmapRouter } from "./routes/roadmap";
 import { errorHandler } from "./middleware/error-handler";
 
 const app: Application = express();
@@ -23,6 +24,7 @@ app.use("/profile", profileRouter);
 app.use("/teams", teamsRouter);
 app.use("/auth", authRouter);
 app.use("/profile-scans", profileScansRouter);
+app.use("/roadmap", roadmapRouter);
 
 // ─── Error handler (must be last) ────────────────────────────────────────────
 app.use(errorHandler);
