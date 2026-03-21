@@ -6,6 +6,7 @@ import { scholarshipsRouter } from "./routes/scholarships";
 import { profileRouter } from "./routes/profile";
 import { teamsRouter } from "./routes/teams";
 import { authRouter } from "./routes/auth";
+import { profileScansRouter } from "./routes/profile-scans";
 import { errorHandler } from "./middleware/error-handler";
 
 const app: Application = express();
@@ -13,7 +14,7 @@ const app: Application = express();
 // ─── Middleware ───────────────────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({ origin: process.env.AUTH_URL ?? "http://localhost:3000" }));
-app.use(express.json());
+app.use(express.json({ limit: "15mb" }));
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
 app.use("/health", healthRouter);
@@ -21,6 +22,7 @@ app.use("/scholarships", scholarshipsRouter);
 app.use("/profile", profileRouter);
 app.use("/teams", teamsRouter);
 app.use("/auth", authRouter);
+app.use("/profile-scans", profileScansRouter);
 
 // ─── Error handler (must be last) ────────────────────────────────────────────
 app.use(errorHandler);

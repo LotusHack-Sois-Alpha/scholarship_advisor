@@ -1,0 +1,129 @@
+"use server";
+
+import { apiRequest } from "@/app/api/apiRequest";
+
+const MAX_FILE_COUNT = 5;
+const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
+
+export interface ProfileScanAnalysisItem {
+  title: string;
+  explanation: string;
+}
+
+export interface ProfileScanActionItem {
+  title: string;
+  rationale: string;
+  priority: "high" | "medium" | "low";
+}
+
+export interface ProfileScanAnalysis {
+  summary: string;
+  strengths: ProfileScanAnalysisItem[];
+  weaknesses: ProfileScanAnalysisItem[];
+  recommendedActions: ProfileScanActionItem[];
+}
+
+export interface ProfileScanFormState {
+  status: "idle" | "success" | "error";
+  message?: string;
+  analysis?: ProfileScanAnalysis;
+}
+
+export const initialProfileScanFormState: ProfileScanFormState = {
+  status: "idle",
+};
+
+function getStringField(formData: FormData, key: string) {
+  return formData.get(key)?.toString().trim() ?? "";
+}
+
+function isFileEntry(value: FormDataEntryValue): value is File {
+  return value instanceof File;
+}
+
+export async function submitStudentProfileScan(
+  _previousState: ProfileScanFormState,
+  formData: FormData,
+): Promise<ProfileScanFormState> {
+  const studentName = getStringField(formData, "studentName");
+  const gradeLevel = getStringField(formData, "gradeLevel");
+  const targetScholarships = getStringField(formData, "targetScholarships");
+  const intendedMajors = getStringField(formData, "intendedMajors");
+  const background = getStringField(formData, "background");
+  const consultantNotes = getStringField(formData, "consultantNotes");
+
+  const files = formData
+    .getAll("documents")
+    .filter(isFileEntry)
+    .filter((file) => file.size > 0);
+
+  if (!studentName) {
+    return {
+      status: "error",
+      message: "Student name is required.",
+    };
+  }
+
+  if (files.length > MAX_FILE_COUNT) {
+    return {
+      status: "error",
+      message: `You can upload up to ${MAX_FILE_COUNT} files per scan.`,
+    };
+  }
+
+  if (files.length === 0 && !background && !consultantNotes) {
+    return {
+      status: "error",
+      message: "Upload at least one file or include written context to analyze.",
+    };
+  }
+
+  try {
+    const uploads = await Promise.all(
+      files.map(async (file) => {
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+          throw new Error(`${file.name} exceeds the 4 MB file limit.`);
+        }
+
+        const buffer = Buffer.from(await file.arrayBuffer());
+
+        return {
+          filename: file.name,
+          mimeType: file.type || "application/octet-stream",
+          base64Data: buffer.toString("base64"),
+          size: file.size,
+        };
+      }),
+    );
+
+    const response = await apiRequest<{ analysis: ProfileScanAnalysis }>(
+      "/profile-scans",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          studentName,
+          gradeLevel,
+          targetScholarships,
+          intendedMajors,
+          background,
+          consultantNotes,
+          uploads,
+        }),
+      },
+    );
+
+    return {
+      status: "success",
+      message: "Profile scan complete.",
+      analysis: response.analysis,
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to complete the profile scan.",
+    };
+  }
+}
