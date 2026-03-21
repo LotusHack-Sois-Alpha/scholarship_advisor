@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import {
   AlertCircle,
@@ -126,23 +126,24 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
   // Show previous analysis if available unless a new scan has completed
-  const analysis =
-    state.analysis ||
-    (initialData?.aiAnalysisSummary
-      ? {
-          summary: initialData.aiAnalysisSummary,
-          strengths: initialData.aiAnalysisStrengths || [],
-          weaknesses: initialData.aiAnalysisWeaknesses || [],
-          recommendedActions: initialData.aiAnalysisRecommendedActions || [],
-          profileStrength: initialData.profileStrength,
-          academicScore: initialData.academicScore,
-          leadershipScore: initialData.leadershipScore,
-          impactScore: initialData.impactScore,
-          consistencyScore: initialData.consistencyScore,
-          researchScore: initialData.researchScore,
-          communicationScore: initialData.communicationScore,
-        }
-      : null);
+  const analysis = useMemo(() => {
+    return state.analysis ||
+      (initialData?.aiAnalysisSummary
+        ? {
+            summary: initialData.aiAnalysisSummary,
+            strengths: initialData.aiAnalysisStrengths || [],
+            weaknesses: initialData.aiAnalysisWeaknesses || [],
+            recommendedActions: initialData.aiAnalysisRecommendedActions || [],
+            profileStrength: initialData.profileStrength,
+            academicScore: initialData.academicScore,
+            leadershipScore: initialData.leadershipScore,
+            impactScore: initialData.impactScore,
+            consistencyScore: initialData.consistencyScore,
+            researchScore: initialData.researchScore,
+            communicationScore: initialData.communicationScore,
+          }
+        : null);
+  }, [state.analysis, initialData]);
 
   const [editedAnalysis, setEditedAnalysis] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -153,10 +154,12 @@ export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
 
   // Sync edited analysis
   useEffect(() => {
-    if (analysis && !editedAnalysis) {
+    if (state.analysis) {
+      setEditedAnalysis(state.analysis);
+    } else if (analysis && !editedAnalysis) {
       setEditedAnalysis(analysis);
     }
-  }, [analysis, editedAnalysis]);
+  }, [state.analysis, analysis]);
 
   const handleAnalysisChange = (key: string, value: any) => {
     setEditedAnalysis({ ...editedAnalysis, [key]: value });
