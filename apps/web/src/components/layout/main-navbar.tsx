@@ -23,7 +23,7 @@ export function MainNavbar({ role }: MainNavbarProps) {
   const studentLinks: NavLink[] = [
     { href: "/student", label: "Dashboard" },
     { href: "/student/profile", label: "Profile" },
-    { href: "/student/roadmaps", label: "Roadmap" },
+    { href: "/student/roadmap", label: "Roadmap" },
     { href: "/student/events", label: "Events" },
     { href: "/student/universities", label: "Universities" },
   ];
@@ -31,7 +31,7 @@ export function MainNavbar({ role }: MainNavbarProps) {
   const advisorLinks: NavLink[] = [
     { href: "/advisor", label: "Dashboard" },
     { href: "/advisor/mentees", label: "Mentees" },
-    { href: "/advisor/roadmaps", label: "Roadmap" },
+    { href: "/advisor/roadmap", label: "Roadmap" },
     { href: "/advisor/events", label: "Events" },
     { href: "/advisor/universities", label: "Universities" },
   ];
