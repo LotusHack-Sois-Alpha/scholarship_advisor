@@ -81,10 +81,51 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
   };
 
   // Helper getters
-  const totalTasks = roadmap?.phases.flatMap((p) => p.tasks).length || 0;
-  const completedTasks = roadmap?.phases.flatMap((p) => p.tasks).filter((t) => t.status === "completed").length || 0;
-  const remainingTasks = totalTasks - completedTasks;
+  const allTasks = roadmap?.phases.flatMap((p) => p.tasks) || [];
+  const totalTasks = allTasks.length;
+  const completedTasks = allTasks.filter((t) => t.status === "completed").length;
+  const remainingTasksCount = totalTasks - completedTasks;
   const completionPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  // New Competitiveness Index Calculation
+  // 1 low = 1%, 1 medium = 2%, 1 high = 3% (assumed for consistency)
+  const calculateCompetitiveness = () => {
+    if (!roadmap) return 0;
+    const remainingTasks = allTasks.filter((t) => t.status !== "completed");
+    let deduction = 0;
+    remainingTasks.forEach(task => {
+      if (task.priority === "low") deduction += 1;
+      else if (task.priority === "medium") deduction += 2;
+      else if (task.priority === "high") deduction += 3;
+    });
+    return Math.max(0, 100 - deduction);
+  };
+
+  const competitivenessIndex = calculateCompetitiveness();
+
+  const getTierInfo = (index: number) => {
+    if (index >= 75) return { tier: "Tier 1 Prob.", comment: "Strong Candidate Profile", color: "text-emerald-700", stroke: "#10b981" };
+    if (index >= 60) return { tier: "Tier 2 Prob.", comment: "Competitive Candidate Profile", color: "text-blue-700", stroke: "#3b82f6" };
+    if (index >= 45) return { tier: "Tier 3 Prob.", comment: "Developing Candidate Profile", color: "text-indigo-700", stroke: "#6366f1" };
+    return { tier: "Tier 4 Prob.", comment: "Early Stage Profile", color: "text-slate-500", stroke: "#94a3b8" };
+  };
+
+  const tierInfo = getTierInfo(competitivenessIndex);
+
+  const handleStatusChange = (taskId: string, newStatus: Task["status"]) => {
+    if (!roadmap || !taskId) return;
+
+    const updatedPhases = roadmap.phases.map((phase) => ({
+      ...phase,
+      tasks: phase.tasks.map((task) =>
+        task.id === taskId ? { ...task, status: newStatus } : task
+      ),
+    }));
+
+    const updatedRoadmap = { ...roadmap, phases: updatedPhases };
+    setRoadmap(updatedRoadmap);
+    sessionStorage.setItem(`roadmap_${selectedStudentId}`, JSON.stringify(updatedRoadmap));
+  };
 
   const currentPhaseIndex = roadmap ? roadmap.phases.findIndex((p) => p.tasks.some((t) => t.status !== "completed")) : 0;
   const activePhaseIndex = selectedPhaseIndex !== null ? selectedPhaseIndex : (currentPhaseIndex === -1 ? 0 : currentPhaseIndex);
@@ -191,7 +232,7 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                         <span className="text-[11px] font-bold text-[#7d8699] uppercase tracking-widest">36 Months Total</span>
                       </div>
                       <div className="bg-[#3b5bdb] hover:bg-blue-700 transition-colors rounded-full px-5 py-2 cursor-default">
-                        <span className="text-[11px] font-bold text-white uppercase tracking-widest">{remainingTasks} Tasks Remaining</span>
+                        <span className="text-[11px] font-bold text-white uppercase tracking-widest">{remainingTasksCount} Tasks Remaining</span>
                       </div>
                     </div>
                   </div>
@@ -202,19 +243,26 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                     <div className="flex justify-between items-end gap-2 relative z-10 w-full mb-6">
                       
                       {/* Year 1 */}
-                      <div className="flex-[2] flex flex-col items-center">
-                        <div className="mb-6 text-center -translate-x-12">
+                      <div className="flex-[3] flex flex-col items-center">
+                        <div className="mb-6 text-center">
                            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Year</span>
-                           <span className="block text-xl font-black text-slate-800 leading-none mt-1">1</span>
+                           <span className="block text-xl font-black text-slate-800 leading-none mt-1">{new Date().getFullYear()}</span>
                         </div>
                         <div className="flex w-full gap-2">
+                           {/* Phase 0: Assessment */}
                            <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(0)}>
-                             <div className="w-2.5 h-2.5 rounded-full bg-[#408c5c] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
-                             <div className={`w-full bg-[#4b9e69] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 0 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Assessment</div>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#10b981] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#10b981] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 0 ? "ring-2 ring-offset-2 ring-emerald-500 shadow-md scale-105" : "hover:opacity-90"}`}>Assessment</div>
                            </div>
+                           {/* Phase 1: Foundation */}
                            <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(1)}>
-                             <div className="w-2.5 h-2.5 rounded-full bg-[#408c5c] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
-                             <div className={`w-full bg-[#4b9e69] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 1 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Foundation</div>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#3b82f6] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 1 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Foundation</div>
+                           </div>
+                           {/* Phase 2: Launch */}
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(2)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#6366f1] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#6366f1] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 2 ? "ring-2 ring-offset-2 ring-indigo-500 shadow-md scale-105" : "hover:opacity-90"}`}>Launch</div>
                            </div>
                         </div>
                       </div>
@@ -223,61 +271,47 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                       <div className="flex-[2] flex flex-col items-center">
                         <div className="mb-6 text-center">
                            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Year</span>
-                           <span className="block text-xl font-black text-slate-800 leading-none mt-1">2</span>
+                           <span className="block text-xl font-black text-slate-800 leading-none mt-1">{new Date().getFullYear() + 1}</span>
                         </div>
-                        <div className="flex w-full gap-2">
-                           <div className="flex-1 flex flex-col items-center relative cursor-pointer group" onClick={() => setSelectedPhaseIndex(2)}>
-                             <div className="w-2.5 h-2.5 rounded-full bg-[#3b5bdb] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
-                             <div className={`w-full bg-[#3b5bdb] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 2 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "ring-4 ring-[#eef0fc] hover:opacity-90"}`}>
-                               Launch
-                             </div>
-                             <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-6 h-[3px] bg-[#3b5bdb] rounded-full"></div>
+                        <div className="flex w-full gap-2 px-4">
+                           {/* Phase 3: Deep-dive */}
+                           <div className="flex-1 flex flex-col items-center relative cursor-pointer group" onClick={() => setSelectedPhaseIndex(3)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#a855f7] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#a855f7] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 3 ? "ring-2 ring-offset-2 ring-purple-500 shadow-md scale-105" : "hover:opacity-90"}`}>Deep-dive</div>
                            </div>
-                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(3)}>
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
-                             <div className={`w-full bg-[#7cb4b4] text-[#4d7b7b] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 3 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Deep-dive</div>
+                           {/* Phase 4: Leadership */}
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(4)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#ec4899] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#ec4899] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 4 ? "ring-2 ring-offset-2 ring-pink-500 shadow-md scale-105" : "hover:opacity-90"}`}>Leadership</div>
                            </div>
                         </div>
                       </div>
 
                       {/* Year 3 */}
-                      <div className="flex-[3] flex flex-col items-center relative">
-                        <div className="mb-6 text-center -translate-x-14">
+                      <div className="flex-[2] flex flex-col items-center relative">
+                        <div className="mb-6 text-center">
                            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Year</span>
-                           <span className="block text-xl font-black text-slate-800 leading-none mt-1">3</span>
+                           <span className="block text-xl font-black text-slate-800 leading-none mt-1">{new Date().getFullYear() + 2}</span>
                         </div>
-                        <div className="flex w-full gap-2 relative">
-                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(4)}>
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
-                             <div className={`w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 4 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Leadership</div>
-                           </div>
+                        <div className="flex w-full gap-2">
+                           {/* Phase 5: Test Prep */}
                            <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(5)}>
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
-                             <div className={`w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 5 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Test Prep</div>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#f97316] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#f97316] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 5 ? "ring-2 ring-offset-2 ring-orange-500 shadow-md scale-105" : "hover:opacity-90"}`}>Test Prep</div>
                            </div>
-                           <div className="flex-[1.1] flex flex-col items-center relative cursor-pointer group" onClick={() => setSelectedPhaseIndex(6)}>
-                             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
-                             <div className={`w-full bg-[#cbd5e1] text-[#919bad] text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 6 ? "ring-2 ring-offset-2 ring-blue-500 shadow-md scale-105" : "hover:opacity-90"}`}>Submission</div>
+                           {/* Phase 6: Submission */}
+                           <div className="flex-1 flex flex-col items-center cursor-pointer group" onClick={() => setSelectedPhaseIndex(6)}>
+                             <div className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] mb-3 relative z-10 ring-4 ring-white group-hover:scale-110 transition-transform"></div>
+                             <div className={`w-full bg-[#f59e0b] text-white text-[10px] font-bold text-center py-3.5 rounded-[10px] uppercase tracking-wider transition-all ${activePhaseIndex === 6 ? "ring-2 ring-offset-2 ring-amber-500 shadow-md scale-105" : "hover:opacity-90"}`}>Submission</div>
                            </div>
                         </div>
                       </div>
 
                     </div>
                     
-                    {/* Legend */}
-                    <div className="flex gap-6 mt-10 ml-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-[11px] h-[11px] rounded-full bg-[#408c5c]"></div>
-                        <span className="text-[13px] font-medium text-[#7d8699]">Completed</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-[11px] h-[11px] rounded-full bg-[#3b5bdb] ring-4 ring-[#eef0fc] ml-1"></div>
-                        <span className="text-[13px] font-medium text-[#7d8699] ml-1">Active</span>
-                      </div>
-                      <div className="flex items-center gap-2 ml-1">
-                        <div className="w-[11px] h-[11px] rounded-full bg-[#cbd5e1]"></div>
-                        <span className="text-[13px] font-medium text-[#7d8699]">Upcoming</span>
-                      </div>
+                    {/* Phase Badge */}
+                    <div className="flex gap-4 mt-8 ml-2">
+                      <p className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">7 Strategic Milestones</p>
                     </div>
                   </div>
                 </CardContent>
@@ -336,18 +370,27 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                                  </Badge>
                              </td>
                              <td className="py-5 px-4"><span className="text-sm font-bold text-slate-800">{task.weight}pts</span></td>
-                             <td className="py-5 px-8">
-                                 <span className={`flex items-center gap-2 text-sm font-bold ${
-                                     task.status === "completed" ? "text-emerald-700" :
-                                     task.status === "in_progress" ? "text-teal-700" : "text-slate-500"
-                                 }`}>
-                                     <div className={`w-2 h-2 rounded-full ${
-                                       task.status === "completed" ? "bg-emerald-500" :
-                                       task.status === "in_progress" ? "bg-teal-500" : "bg-slate-300"
+                              <td className="py-5 px-8">
+                                 <div className="flex items-center gap-2">
+                                     <div className={`w-2 h-2 rounded-full shrink-0 ${
+                                         task.status === "completed" ? "bg-emerald-500" :
+                                         task.status === "in_progress" ? "bg-teal-500" : "bg-slate-300"
                                      }`}></div> 
-                                     {task.status.replace("_", " ").replace(/\b\w/g, l => l.toUpperCase())}
-                                 </span>
-                             </td>
+                                     <select
+                                        value={task.status}
+                                        onChange={(e) => handleStatusChange(task.id, e.target.value as Task["status"])}
+                                        className={`bg-transparent border-none p-0 pr-6 text-sm font-bold focus:ring-0 cursor-pointer transition-colors hover:bg-slate-100/50 rounded px-1 ${
+                                            task.status === "completed" ? "text-emerald-700" :
+                                            task.status === "in_progress" ? "text-teal-700" : "text-slate-500"
+                                        }`}
+                                        style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: '12px' }}
+                                     >
+                                         <option value="not_started">Not Started</option>
+                                         <option value="in_progress">In Progress</option>
+                                         <option value="completed">Completed</option>
+                                     </select>
+                                 </div>
+                              </td>
                            </tr>
                         ))}
                         {activePhase?.tasks.length === 0 && (
@@ -356,35 +399,12 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                       </tbody>
                     </table>
                   )}
-                  <div className="flex justify-center pt-4 pb-2 border-t border-slate-100 mx-8">
-                      <Button variant="ghost" className="text-blue-700 font-bold hover:bg-blue-50 hover:text-blue-800 h-10 px-4 rounded-lg">
-                          View All Phase Tasks <ChevronDown className="w-4 h-4 ml-1" />
-                      </Button>
-                  </div>
                 </CardContent>
               </Card>
             </div>
 
             {/* Right Sidebar */}
             <div className="w-full lg:w-[320px] space-y-6 flex-shrink-0">
-               {/* Project Health */}
-               <Card className="border-none shadow-advisor rounded-3xl overflow-hidden bg-blue-700 text-white relative">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600 rounded-full blur-2xl opacity-50 -mr-10 -mt-10 pointer-events-none"></div>
-                  <CardContent className="px-8 relative z-10">
-                      <p className="text-[10px] font-bold text-blue-200 uppercase tracking-widest mb-2">Project Health</p>
-                      <h3 className="text-2xl font-bold mb-4 leading-tight">Ahead of Schedule</h3>
-                      
-                      <div className="flex items-start gap-3">
-                          <div className="mt-1 shrink-0">
-                              <span className="material-symbols-outlined text-blue-200">trending_up</span>
-                          </div>
-                          <p className="text-sm text-blue-100 leading-relaxed">
-                              You have completed 42% of all roadmap tasks 3 months faster than average.
-                          </p>
-                      </div>
-                  </CardContent>
-               </Card>
-               
                {/* Competitiveness Index */}
                <Card className="border-none shadow-advisor rounded-3xl overflow-hidden bg-white">
                   <CardContent className="px-8 flex flex-col gap-4">
@@ -395,27 +415,32 @@ export function RoadmapPage({ role }: RoadmapPageProps) {
                         </div>
                      </div>
 
-                     <div className="relative w-36 h-36 mx-auto">
+                      <div className="relative w-36 h-36 mx-auto">
                         <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
                           {/* Background Circle */}
                           <circle cx="50" cy="50" r="40" stroke="#f1f5f9" strokeWidth="10" fill="transparent" />
-                          {/* Progress Circle (75%) */}
-                          <circle cx="50" cy="50" r="40" stroke="#1d4ed8" strokeWidth="10" fill="transparent" strokeDasharray="251.2" strokeDashoffset="62.8" strokeLinecap="round" />
+                          {/* Progress Circle */}
+                          <circle 
+                            cx="50" 
+                            cy="50" 
+                            r="40" 
+                            stroke={tierInfo.stroke} 
+                            strokeWidth="10" 
+                            fill="transparent" 
+                            strokeDasharray="251.2" 
+                            strokeDashoffset={251.2 - (251.2 * competitivenessIndex) / 100} 
+                            strokeLinecap="round" 
+                            className="transition-all duration-500 ease-in-out"
+                          />
                         </svg>
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
-                           <span className="block text-xl font-extrabold text-slate-900">75%</span>
-                           <span className="block text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Tier 1 Prob.</span>
+                           <span className="block text-xl font-extrabold text-slate-900">{competitivenessIndex}%</span>
+                           <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{tierInfo.tier}</span>
                         </div>
                      </div>
 
                      <div className="text-center">
-                         <h4 className="text-emerald-700 font-bold text-sm">Strong Candidate Profile</h4>
-                     </div>
-
-                     <div className="bg-teal-50 rounded-xl p-4 border border-teal-100 text-center">
-                         <p className="text-teal-800 text-xs leading-relaxed">
-                             <span className="font-bold">Insight:</span> Completing the Summer Research Internship will boost this by +8%.
-                         </p>
+                         <h4 className={`${tierInfo.color} font-bold text-sm`}>{tierInfo.comment}</h4>
                      </div>
                   </CardContent>
                </Card>

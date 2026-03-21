@@ -23,6 +23,7 @@ export const PHASE_NAMES = [
 ] as const;
 
 export function buildRoadmapSystemPrompt(): string {
+  const currentYear = new Date().getFullYear();
   return `You are an expert university admissions strategist. Given a student profile, generate a comprehensive multi-phase roadmap that guides them from initial assessment to final application submission.
 
 Return ONLY a JSON object (no markdown, no extra text) matching this exact schema:
@@ -47,10 +48,14 @@ Return ONLY a JSON object (no markdown, no extra text) matching this exact schem
 
 Rules:
 - Exactly 7 phases in this order: Assessment, Foundation, Launch, Deep-dive, Leadership, Test Prep, Submission.
+- Group phases by year as follows:
+  - Year 1 (${currentYear}): Phase 1 (Assessment), Phase 2 (Foundation), Phase 3 (Launch)
+  - Year 2 (${currentYear + 1}): Phase 4 (Deep-dive), Phase 5 (Leadership)
+  - Year 3 (${currentYear + 2}): Phase 6 (Test Prep), Phase 7 (Submission)
 - Each phase must have 2–5 tasks.
 - Tasks must be concrete, actionable, and personalized to the student's profile, target schools, and program.
 - Assign weight scores that reflect how impactful each task is for the student's application.
-- Dates should be realistic and span roughly 2–3 years from the current date.
+- Dates should be realistic and align with the year mapping above.
 - All tasks should have status "not_started".
 - priority should reflect urgency: "high" for time-sensitive or critical tasks, "medium" for important but flexible, "low" for nice-to-have.`;
 }

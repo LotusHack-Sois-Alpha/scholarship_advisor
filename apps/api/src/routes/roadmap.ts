@@ -126,7 +126,7 @@ roadmapRouter.post(
         .delete(roadmapTasks)
         .where(eq(roadmapTasks.studentId, studentId));
 
-      // 6. Insert new tasks
+      // 6. Map validated phases to rows for database insertion
       const rows = validated.phases.flatMap((phase) =>
         phase.tasks.map((task) => ({
           studentId,
@@ -141,12 +141,42 @@ roadmapRouter.post(
         }))
       );
 
+      // 7. Insert new tasks and get the inserted rows with IDs
+      let insertedTasks: any[] = [];
       if (rows.length > 0) {
-        await db.insert(roadmapTasks).values(rows);
+        insertedTasks = await db.insert(roadmapTasks).values(rows).returning();
       }
 
-      // 7. Return the structured response
-      res.json({ roadmap: validated });
+      // Group inserted tasks by phase to match the expected RoadmapResponse structure
+      const grouped = insertedTasks.reduce(
+        (acc: Record<number, any>, task: any) => {
+          const key = task.phase;
+          if (!acc[key]) {
+            acc[key] = {
+              phase: task.phase,
+              phaseName: task.phaseName,
+              tasks: [],
+            };
+          }
+          acc[key].tasks.push({
+            id: task.id,
+            taskName: task.title,
+            description: task.description,
+            date: task.date,
+            priority: task.priorityLabel,
+            weight: task.weight,
+            status: task.status,
+          });
+          return acc;
+        },
+        {} as Record<number, { phase: number; phaseName: string; tasks: any[] }>
+      );
+
+      // Convert to sorted array
+      const phases = Object.values(grouped).sort((a: any, b: any) => a.phase - b.phase);
+
+      // 8. Return the structured response
+      res.json({ roadmap: { phases } });
     } catch (error) {
       console.error("Error generating roadmap:", error);
       if (error instanceof z.ZodError) {
