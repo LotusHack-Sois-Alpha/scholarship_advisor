@@ -4,6 +4,11 @@ import { users, students, institutions } from "../src/db/schema";
 import { hash } from "crypto";
 
 async function main() {
+  console.log("Cleaning database...");
+  await db.delete(students);
+  await db.delete(institutions);
+  await db.delete(users);
+
   console.log("Seeding mock users...");
 
   // In a real app we use bcrypt, but here we'll use a simple node crypto hash for the mock, 
@@ -15,20 +20,54 @@ async function main() {
   // Let's use a simple base64 "hash" for the mock
   const mockPasswordHash = Buffer.from("test1234").toString("base64");
 
-  console.log("Creating student user...");
-  const [studentUser] = await db.insert(users).values({
-    username: "test_student",
-    passwordHash: mockPasswordHash,
-    role: "student",
-  }).returning();
+  console.log("Creating students...");
+  const studentData = [
+    {
+      username: "student1",
+      name: "Alex Hunter",
+      email: "alex@example.com",
+      gradeLevel: "Junior",
+      gpa: "3.80",
+      targetSchools: ["Harvard University"],
+      targetProgram: "Bio-Engineering",
+    },
+    {
+      username: "student2",
+      name: "Jamie Smith",
+      email: "jamie@example.com",
+      gradeLevel: "Senior",
+      gpa: "3.95",
+      targetSchools: ["MIT"],
+      targetProgram: "Computer Science",
+    },
+    {
+      username: "student3",
+      name: "Casey Lane",
+      email: "casey@example.com",
+      gradeLevel: "Sophomore",
+      gpa: "3.65",
+      targetSchools: ["Yale"],
+      targetProgram: "Economics",
+    },
+  ];
 
-  await db.insert(students).values({
-    userId: studentUser.id,
-    name: "Alex Hunter",
-    email: "alex@example.com",
-    gradeLevel: "Junior",
-    gpa: "3.80",
-  });
+  for (const s of studentData) {
+    const [user] = await db.insert(users).values({
+      username: s.username,
+      passwordHash: mockPasswordHash,
+      role: "student",
+    }).returning();
+
+    await db.insert(students).values({
+      userId: user.id,
+      name: s.name,
+      email: s.email,
+      gradeLevel: s.gradeLevel,
+      gpa: s.gpa,
+      targetSchools: s.targetSchools,
+      targetProgram: s.targetProgram,
+    });
+  }
 
   console.log("Creating institution user...");
   const [instUser] = await db.insert(users).values({
@@ -43,7 +82,7 @@ async function main() {
     contactEmail: "contact@hunterfoundation.org",
   });
 
-  console.log("Seed complete! You can log in with test_student/test1234 or test_institution/test1234");
+  console.log("Seed complete! Passwords are 'test1234'");
   process.exit(0);
 }
 

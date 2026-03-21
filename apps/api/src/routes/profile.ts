@@ -5,6 +5,16 @@ import { students } from "../db/schema";
 
 export const profileRouter: Router = Router();
 
+/** GET /profile */
+profileRouter.get("/", async (req, res, next) => {
+  try {
+    const list = await db.select().from(students);
+    res.json(list);
+  } catch (err) {
+    next(err);
+  }
+});
+
 /** GET /profile/:studentId */
 profileRouter.get("/:studentId", async (req, res, next) => {
   try {
