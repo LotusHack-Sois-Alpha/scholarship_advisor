@@ -1,6 +1,8 @@
 import { Router, Request, Response } from "express";
 import { openai } from "../services/openai/client";
-import pdfParse from "pdf-parse";
+
+import { eq } from "drizzle-orm";
+import { db } from "../db";
 
 export const profileScansRouter: Router = Router();
 
@@ -15,52 +17,26 @@ profileScansRouter.post(
         intendedMajors,
         background,
         consultantNotes,
-        uploads,
+        extractedText,
       } = req.body;
 
-      console.log(
-        "upload in route",
-        uploads?.map((u: any) => u.filename),
-      );
-      let extractedText = "";
-      if (uploads && Array.isArray(uploads)) {
-        for (const upload of uploads) {
-          try {
-            const buffer = Buffer.from(upload.base64Data, "base64");
-
-            // Handle PDF specifically
-            if (
-              upload.mimeType === "application/pdf" ||
-              upload.filename.endsWith(".pdf")
-            ) {
-              const pdfData = await pdfParse(buffer);
-              extractedText += `\n\n--- Document: ${upload.filename} ---\n${pdfData.text}`;
-            }
-            // Fall back to attempting to read any text file or octet-stream from windows
-            else if (
-              upload.mimeType.startsWith("text/") ||
-              upload.mimeType === "application/rtf" ||
-              upload.mimeType === "application/octet-stream"
-            ) {
-              const text = buffer.toString("utf-8");
-              extractedText += `\n\n--- Document: ${upload.filename} ---\n${text}`;
-            }
-          } catch (err) {
-            console.error(`Failed to parse file: ${upload.filename}`, err);
-          }
-        }
-      }
-      console.log("extrac text length ", extractedText);
-
-      const systemPrompt = `You are an expert scholarship advisor. You have been given a student profile and optional supplementary documents. 
-Analyze the material and provide a detailed review of the student's profile for scholarship applications. 
+      const systemPrompt = `You are an expert scholarship advisor. You have been given a student profile and optional supplementary documents.
+Analyze the material and provide a detailed review of the student's profile for scholarship applications.
 Return ONLY a JSON object exactly matching this schema, with no markdown formatting or extra text:
 {
-  "summary": "...",
-  "strengths": [{ "title": "...", "explanation": "..." }],
-  "weaknesses": [{ "title": "...", "explanation": "..." }],
-  "recommendedActions": [{ "title": "...", "rationale": "...", "priority": "high" | "medium" | "low" }]
-}`;
+  "summary": "md",
+  "strengths": [{ "title": "md", "explanation": "md" }],
+  "weaknesses": [{ "title": "md", "explanation": "md" }],
+  "recommendedActions": [{ "title": "md", "rationale": "md", "priority": "high|medium|low" }],
+  "profileStrength": {int},
+  "academicScore": {int},
+  "leadershipScore": {int},
+  "impactScore": {int},
+  "consistencyScore": {int},
+  "researchScore": {int},
+  "communicationScore": {int}
+}
+The scores should be integers out of 100 based on the student's profile.`;
 
       const userPrompt = `Student Profile:
 Name: ${studentName || "N/A"}
@@ -102,3 +78,47 @@ ${extractedText || "None provided"}
     }
   },
 );
+import { studentProfiles } from "../db/schema";
+
+
+/** GET /profile/me (MVP single user) */
+profileScansRouter.get("", async (req, res, next) => {
+  try {
+    // For MVP, we just get the first profile in the database
+    const [row] = await db.select().from(studentProfiles).limit(1);
+
+    if (!row) {
+      res.json(null); // Return empty if none exists
+      return;
+    }
+    res.json(row);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** POST /profile/me (Create or Update MVP single user) */
+profileScansRouter.post("/me", async (req, res, next) => {
+  try {
+    const data = req.body;
+
+    const [existing] = await db.select().from(studentProfiles).limit(1);
+
+    if (existing) {
+      const [updated] = await db
+        .update(studentProfiles)
+        .set(data)
+        .where(eq(studentProfiles.id, existing.id))
+        .returning();
+      res.json(updated);
+    } else {
+      const [inserted] = await db
+        .insert(studentProfiles)
+        .values(data)
+        .returning();
+      res.json(inserted);
+    }
+  } catch (err) {
+    next(err);
+  }
+});

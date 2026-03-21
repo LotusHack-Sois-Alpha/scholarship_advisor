@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import {
   AlertCircle,
@@ -23,6 +23,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
+import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { TrendingUp, Save } from "lucide-react";
+import { apiRequest } from "@/app/api/apiRequest";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -37,7 +47,7 @@ function SubmitButton() {
 
   return (
     <Button
-      className="w-full sm:w-auto"
+      className="w-full sm:w-auto text-white"
       size="lg"
       type="submit"
       disabled={pending}
@@ -69,12 +79,171 @@ function priorityClasses(priority: "high" | "medium" | "low") {
   return "border-emerald-200 bg-emerald-50 text-emerald-700";
 }
 
-export function StudentProfileScanForm() {
+function ProfileStrengthGauge({ score }: { score: number }) {
+  const radius = 60;
+  const circumference = Math.PI * radius;
+  const strokeDashoffset = circumference - (score / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center justify-center py-4">
+      <div className="relative w-[140px] h-[80px] overflow-hidden">
+        <svg viewBox="0 0 140 80" className="w-full h-full">
+          <path
+            d="M 10 70 A 60 60 0 0 1 130 70"
+            fill="none"
+            stroke="rgba(255,255,255,0.1)"
+            strokeWidth="12"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 10 70 A 60 60 0 0 1 130 70"
+            fill="none"
+            stroke="#10b981"
+            strokeWidth="12"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            className="transition-all duration-1000 ease-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-end justify-center pb-1">
+          <span className="text-3xl font-bold">{score}</span>
+        </div>
+      </div>
+      <div className="text-center mt-2">
+        <div className="text-xl font-semibold text-emerald-500">Strong</div>
+        <div className="text-sm text-slate-400">Profile Competitiveness</div>
+      </div>
+    </div>
+  );
+}
+
+export function StudentProfileScanForm({ initialData }: { initialData?: any }) {
   const [state, formAction] = useFormState(
     submitStudentProfileScan,
     initialProfileScanFormState,
   );
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+
+  // Show previous analysis if available unless a new scan has completed
+  const analysis =
+    state.analysis ||
+    (initialData?.aiAnalysisSummary
+      ? {
+          summary: initialData.aiAnalysisSummary,
+          strengths: initialData.aiAnalysisStrengths || [],
+          weaknesses: initialData.aiAnalysisWeaknesses || [],
+          recommendedActions: initialData.aiAnalysisRecommendedActions || [],
+          profileStrength: initialData.profileStrength,
+          academicScore: initialData.academicScore,
+          leadershipScore: initialData.leadershipScore,
+          impactScore: initialData.impactScore,
+          consistencyScore: initialData.consistencyScore,
+          researchScore: initialData.researchScore,
+          communicationScore: initialData.communicationScore,
+        }
+      : null);
+
+  const [editedAnalysis, setEditedAnalysis] = useState<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  // Sync edited analysis
+  useEffect(() => {
+    if (analysis && !editedAnalysis) {
+      setEditedAnalysis(analysis);
+    }
+  }, [analysis, editedAnalysis]);
+
+  const handleAnalysisChange = (key: string, value: any) => {
+    setEditedAnalysis({ ...editedAnalysis, [key]: value });
+  };
+
+  const handleItemChange = (
+    key: string,
+    index: number,
+    field: string,
+    value: string,
+  ) => {
+    const newItems = [...(editedAnalysis[key] || [])];
+    if (typeof newItems[index] === "string") {
+      newItems[index] = JSON.parse(newItems[index]);
+    }
+    newItems[index] = { ...newItems[index], [field]: value };
+    handleAnalysisChange(key, newItems);
+  };
+
+  const saveAnalysis = async () => {
+    try {
+      setIsSaving(true);
+      await apiRequest("/profile/me", {
+        method: "POST",
+        body: JSON.stringify({
+          aiAnalysisSummary: editedAnalysis.summary,
+          aiAnalysisStrengths: editedAnalysis.strengths.map((s: any) =>
+            typeof s === "string" ? s : JSON.stringify(s),
+          ),
+          aiAnalysisWeaknesses: editedAnalysis.weaknesses.map((w: any) =>
+            typeof w === "string" ? w : JSON.stringify(w),
+          ),
+          aiAnalysisRecommendedActions: editedAnalysis.recommendedActions.map(
+            (a: any) => (typeof a === "string" ? a : JSON.stringify(a)),
+          ),
+          profileStrength:
+            editedAnalysis.profileStrength ??
+            analysis?.profileStrength ??
+            initialData?.profileStrength,
+          academicScore:
+            editedAnalysis.academicScore ??
+            analysis?.academicScore ??
+            initialData?.academicScore,
+          leadershipScore:
+            editedAnalysis.leadershipScore ??
+            analysis?.leadershipScore ??
+            initialData?.leadershipScore,
+          impactScore:
+            editedAnalysis.impactScore ??
+            analysis?.impactScore ??
+            initialData?.impactScore,
+          consistencyScore:
+            editedAnalysis.consistencyScore ??
+            analysis?.consistencyScore ??
+            initialData?.consistencyScore,
+          researchScore:
+            editedAnalysis.researchScore ??
+            analysis?.researchScore ??
+            initialData?.researchScore,
+          communicationScore:
+            editedAnalysis.communicationScore ??
+            analysis?.communicationScore ??
+            initialData?.communicationScore,
+        }),
+      });
+      setSaveMessage({ type: "success", text: "Analysis saved successfully!" });
+    } catch (e) {
+      setSaveMessage({ type: "error", text: "Failed to save analysis." });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Derive scores safely
+  const currentScores = editedAnalysis || analysis || initialData || {};
+  const profileStrength = currentScores.profileStrength;
+  const radarData = [
+    { category: "Academic", score: currentScores.academicScore},
+    { category: "Leadership", score: currentScores.leadershipScore },
+    { category: "Impact", score: currentScores.impactScore },
+    { category: "Consistency", score: currentScores.consistencyScore },
+    { category: "Research", score: currentScores.researchScore },
+    {
+      category: "Communication",
+      score: currentScores.communicationScore,
+    },
+  ];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)]">
@@ -100,7 +269,8 @@ export function StudentProfileScanForm() {
                 <Input
                   id="studentName"
                   name="studentName"
-                  defaultValue="Avery Johnson"
+                  placeholder="Full name"
+                  defaultValue={initialData?.studentName }
                   required
                 />
               </div>
@@ -109,7 +279,8 @@ export function StudentProfileScanForm() {
                 <Input
                   id="gradeLevel"
                   name="gradeLevel"
-                  defaultValue="Grade 12 / Incoming freshman"
+                  placeholder="Grade 12 / Incoming freshman"
+                  defaultValue={initialData?.gradeLevel}
                 />
               </div>
               <div className="space-y-2">
@@ -117,7 +288,8 @@ export function StudentProfileScanForm() {
                 <Input
                   id="targetScholarships"
                   name="targetScholarships"
-                  defaultValue="Fulbright, merit scholarships, STEM awards"
+                  placeholder="Fulbright, merit scholarships, STEM awards"
+                  defaultValue={initialData?.targetScholarships}
                 />
               </div>
               <div className="space-y-2">
@@ -125,7 +297,8 @@ export function StudentProfileScanForm() {
                 <Input
                   id="intendedMajors"
                   name="intendedMajors"
-                  defaultValue="Computer science, public policy"
+                  placeholder="Computer science, public policy"
+                  defaultValue={initialData?.intendedMajors}
                 />
               </div>
             </div>
@@ -135,7 +308,8 @@ export function StudentProfileScanForm() {
               <Textarea
                 id="background"
                 name="background"
-                defaultValue="Summarize academic performance, extracurriculars, awards, volunteer work, and current application goals."
+                placeholder="Summarize academic performance, extracurriculars, awards, volunteer work, and current application goals."
+                defaultValue={initialData?.background}
                 rows={5}
               />
             </div>
@@ -145,7 +319,10 @@ export function StudentProfileScanForm() {
               <Textarea
                 id="consultantNotes"
                 name="consultantNotes"
-                defaultValue="Add any context about deadlines, weak areas, or the strategy you want the analysis to consider."
+                placeholder="Add any specific concerns, focus areas, or context you want the analysis to consider."
+                defaultValue={
+                  initialData?.consultantNotes
+                }
                 rows={4}
               />
             </div>
@@ -159,7 +336,7 @@ export function StudentProfileScanForm() {
                     good fit for this first version.
                   </p>
                 </div>
-                <Badge variant="secondary" className="shrink-0">
+                <Badge variant="secondary" className="shrink-0 text-white">
                   Multiple upload
                 </Badge>
               </div>
@@ -173,8 +350,41 @@ export function StudentProfileScanForm() {
                   setSelectedFiles(Array.from(event.target.files ?? []))
                 }
               />
+              {/* Display already uploaded files if any */}
+              {initialData?.uploadedFiles?.length > 0 &&
+                selectedFiles.length === 0 && (
+                  <div className="grid gap-2 rounded-2xl bg-white p-4">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1">
+                      Previously Uploaded Files
+                    </p>
+                    {initialData.uploadedFiles.map(
+                      (filename: string, idx: number) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 py-2"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="rounded-xl bg-cyan-50 p-2 text-cyan-700">
+                              <FileText className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-slate-900">
+                                {filename}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                )}
+
+              {/* Display currently selected files */}
               {selectedFiles.length > 0 ? (
                 <div className="grid gap-2 rounded-2xl bg-white p-4">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1">
+                    Files to Upload
+                  </p>
                   {selectedFiles.map((file) => (
                     <div
                       key={`${file.name}-${file.size}`}
@@ -232,98 +442,232 @@ export function StudentProfileScanForm() {
         <CardHeader className="space-y-2">
           <CardTitle className="text-2xl">Analysis output</CardTitle>
           <CardDescription className="text-slate-300">
-            The generated review will explain what is strong, what is missing,
-            and which tasks should happen next.
+            Review and edit the generated analysis.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {state.analysis ? (
+          {editedAnalysis ? (
             <>
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
+              {/* Top Widgets: Gauge & Radar */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-900/50 rounded-2xl p-4 border border-white/5">
+                <div className="flex items-center justify-center">
+                  <ProfileStrengthGauge score={profileStrength} />
+                </div>
+                <div>
+                  <ChartContainer
+                    config={{ score: { label: "Score", color: "#10b981" } }}
+                    className="mx-auto aspect-square max-h-[220px]"
+                  >
+                    <RadarChart
+                      data={radarData}
+                      margin={{ top: 10, right: 10, bottom: 10, left: 10 }}
+                    >
+                      <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent />}
+                      />
+                      <PolarAngleAxis
+                        dataKey="category"
+                        tick={{ fill: "#94a3b8", fontSize: 10 }}
+                      />
+                      <PolarGrid stroke="#334155" />
+                      <Radar
+                        dataKey="score"
+                        fill="#10b981"
+                        fillOpacity={0.3}
+                        stroke="#10b981"
+                        strokeWidth={2}
+                      />
+                    </RadarChart>
+                  </ChartContainer>
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
                   Summary
                 </p>
-                <p className="mt-3 text-sm leading-7 text-slate-100">
-                  {state.analysis.summary}
-                </p>
+                <Textarea
+                  className="bg-transparent border-white/20 text-slate-100 min-h-[100px]"
+                  value={editedAnalysis.summary || ""}
+                  onChange={(e) =>
+                    handleAnalysisChange("summary", e.target.value)
+                  }
+                />
               </div>
 
               <div className="space-y-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
-                    Strengths
-                  </p>
-                  <div className="mt-3 grid gap-3">
-                    {state.analysis.strengths.map((item) => (
-                      <div
-                        key={item.title}
-                        className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4"
-                      >
-                        <p className="text-sm font-semibold text-emerald-100">
-                          {item.title}
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-slate-200">
-                          {item.explanation}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Separator className="bg-white/10" />
-
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
-                    Weaknesses
-                  </p>
-                  <div className="mt-3 grid gap-3">
-                    {state.analysis.weaknesses.map((item) => (
-                      <div
-                        key={item.title}
-                        className="rounded-2xl border border-amber-400/20 bg-amber-400/10 p-4"
-                      >
-                        <p className="text-sm font-semibold text-amber-100">
-                          {item.title}
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-slate-200">
-                          {item.explanation}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Separator className="bg-white/10" />
-
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
-                    Recommended actions
-                  </p>
-                  <div className="mt-3 grid gap-3">
-                    {state.analysis.recommendedActions.map((item) => (
-                      <div
-                        key={item.title}
-                        className="rounded-2xl border border-white/10 bg-white/5 p-4"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <p className="text-sm font-semibold text-white">
-                            {item.title}
-                          </p>
-                          <span
-                            className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${priorityClasses(
-                              item.priority,
-                            )}`}
+                {editedAnalysis.strengths?.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                      Strengths
+                    </p>
+                    <div className="mt-3 grid gap-3">
+                      {editedAnalysis.strengths.map((item: any, i: number) => {
+                        const parsed =
+                          typeof item === "string" ? JSON.parse(item) : item;
+                        return (
+                          <div
+                            key={i}
+                            className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4 space-y-2"
                           >
-                            {item.priority}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-sm leading-6 text-slate-200">
-                          {item.rationale}
-                        </p>
-                      </div>
-                    ))}
+                            <Input
+                              className="font-semibold text-emerald-100 bg-transparent border-emerald-400/30"
+                              value={parsed.title || ""}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  "strengths",
+                                  i,
+                                  "title",
+                                  e.target.value,
+                                )
+                              }
+                            />
+                            <Textarea
+                              className="text-sm leading-6 text-slate-200 bg-transparent border-emerald-400/30 min-h-[80px]"
+                              value={parsed.explanation || ""}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  "strengths",
+                                  i,
+                                  "explanation",
+                                  e.target.value,
+                                )
+                              }
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
+
+                <Separator className="bg-white/10" />
+
+                {editedAnalysis.weaknesses?.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
+                      Weaknesses
+                    </p>
+                    <div className="mt-3 grid gap-3">
+                      {editedAnalysis.weaknesses.map((item: any, i: number) => {
+                        const parsed =
+                          typeof item === "string" ? JSON.parse(item) : item;
+                        return (
+                          <div
+                            key={i}
+                            className="rounded-2xl border border-amber-400/20 bg-amber-400/10 p-4 space-y-2"
+                          >
+                            <Input
+                              className="font-semibold text-amber-100 bg-transparent border-amber-400/30"
+                              value={parsed.title || ""}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  "weaknesses",
+                                  i,
+                                  "title",
+                                  e.target.value,
+                                )
+                              }
+                            />
+                            <Textarea
+                              className="text-sm leading-6 text-slate-200 bg-transparent border-amber-400/30 min-h-[80px]"
+                              value={parsed.explanation || ""}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  "weaknesses",
+                                  i,
+                                  "explanation",
+                                  e.target.value,
+                                )
+                              }
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <Separator className="bg-white/10" />
+
+                {editedAnalysis.recommendedActions?.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+                      Recommended actions
+                    </p>
+                    <div className="mt-3 grid gap-3">
+                      {editedAnalysis.recommendedActions.map(
+                        (item: any, i: number) => {
+                          const parsed =
+                            typeof item === "string" ? JSON.parse(item) : item;
+                          return (
+                            <div
+                              key={i}
+                              className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <Input
+                                  className="font-semibold text-white bg-transparent border-white/20 flex-1"
+                                  value={parsed.title || ""}
+                                  onChange={(e) =>
+                                    handleItemChange(
+                                      "recommendedActions",
+                                      i,
+                                      "title",
+                                      e.target.value,
+                                    )
+                                  }
+                                />
+                              </div>
+                              <Textarea
+                                className="text-sm leading-6 text-slate-200 bg-transparent border-white/20 min-h-[80px]"
+                                value={parsed.rationale || ""}
+                                onChange={(e) =>
+                                  handleItemChange(
+                                    "recommendedActions",
+                                    i,
+                                    "rationale",
+                                    e.target.value,
+                                  )
+                                }
+                              />
+                            </div>
+                          );
+                        },
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                {saveMessage ? (
+                  <p
+                    className={`text-sm font-medium ${
+                      saveMessage.type === "success"
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }`}
+                  >
+                    {saveMessage.text}
+                  </p>
+                ) : (
+                  <div />
+                )}
+                <Button
+                  onClick={saveAnalysis}
+                  disabled={isSaving}
+                  size="lg"
+                  className="bg-cyan-600 hover:bg-cyan-700 text-white border-0 w-full sm:w-auto"
+                >
+                  {isSaving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                  )}
+                  Save Analysis
+                </Button>
               </div>
             </>
           ) : (

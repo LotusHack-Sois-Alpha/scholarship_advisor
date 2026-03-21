@@ -1,6 +1,15 @@
+import { apiRequest } from "@/app/api/apiRequest";
 import { StudentProfileScanForm } from "@/components/forms/student-profile-scan-form";
 
-export default function StudentProfilesPage() {
+export default async function StudentProfilesPage() {
+  let profileData: any = null;
+
+  try {
+    profileData = await apiRequest("/profile/me");
+  } catch (err) {
+    console.error("Failed to fetch student profile", err);
+  }
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col gap-2">
@@ -13,7 +22,7 @@ export default function StudentProfilesPage() {
         </p>
       </div>
 
-      <StudentProfileScanForm />
+      <StudentProfileScanForm initialData={profileData} />
     </div>
   );
 }

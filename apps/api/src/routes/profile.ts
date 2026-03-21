@@ -1,20 +1,18 @@
 import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
-import { students } from "../db/schema";
+import { studentProfiles } from "../db/schema";
 
 export const profileRouter: Router = Router();
 
-/** GET /profile/:studentId */
-profileRouter.get("/:studentId", async (req, res, next) => {
+/** GET /profile/me (MVP single user) */
+profileRouter.get("/me", async (req, res, next) => {
   try {
-    const { studentId } = req.params;
-    const [row] = await db
-      .select()
-      .from(students)
-      .where(eq(students.id, studentId));
+    // For MVP, we just get the first profile in the database
+    const [row] = await db.select().from(studentProfiles).limit(1);
+
     if (!row) {
-      res.status(404).json({ error: "Student not found" });
+      res.json(null); // Return empty if none exists
       return;
     }
     res.json(row);
@@ -23,21 +21,27 @@ profileRouter.get("/:studentId", async (req, res, next) => {
   }
 });
 
-/** PUT /profile/:studentId */
-profileRouter.put("/:studentId", async (req, res, next) => {
+/** POST /profile/me (Create or Update MVP single user) */
+profileRouter.post("/me", async (req, res, next) => {
   try {
-    const { studentId } = req.params;
-    const data = req.body as Partial<typeof students.$inferInsert>;
-    const [updated] = await db
-      .update(students)
-      .set(data)
-      .where(eq(students.id, studentId))
-      .returning();
-    if (!updated) {
-      res.status(404).json({ error: "Student not found" });
-      return;
+    const data = req.body;
+
+    const [existing] = await db.select().from(studentProfiles).limit(1);
+
+    if (existing) {
+      const [updated] = await db
+        .update(studentProfiles)
+        .set(data)
+        .where(eq(studentProfiles.id, existing.id))
+        .returning();
+      res.json(updated);
+    } else {
+      const [inserted] = await db
+        .insert(studentProfiles)
+        .values(data)
+        .returning();
+      res.json(inserted);
     }
-    res.json(updated);
   } catch (err) {
     next(err);
   }
