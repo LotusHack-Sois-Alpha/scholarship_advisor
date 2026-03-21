@@ -22,35 +22,6 @@ export default function StudentLayout({
         </main>
       </div>
 
-      {/* Footer */}
-      <footer className="w-full py-8 px-8 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="flex flex-col md:flex-row justify-between items-center max-w-7xl mx-auto gap-4">
-          <span className="font-inter text-xs text-slate-500 dark:text-slate-400">
-            © 2024 Scholarship Advisor. All rights reserved.
-          </span>
-          <div className="flex gap-6">
-            <a
-              className="font-inter text-xs text-slate-500 dark:text-slate-400 hover:text-blue-500 transition-colors"
-              href="#"
-            >
-              Support
-            </a>
-            <a
-              className="font-inter text-xs text-slate-500 dark:text-slate-400 hover:text-blue-500 transition-colors"
-              href="#"
-            >
-              Privacy Policy
-            </a>
-            <a
-              className="font-inter text-xs text-slate-500 dark:text-slate-400 hover:text-blue-500 transition-colors"
-              href="#"
-            >
-              Terms of Service
-            </a>
-          </div>
-        </div>
-      </footer>
-
       {/* Mobile Bottom Navigation Shell */}
       <div className="md:hidden fixed bottom-0 w-full bg-white/90 backdrop-blur-md border-t border-slate-100 flex justify-around items-center py-3 z-50">
         <a className="flex flex-col items-center gap-1 text-blue-700" href="#">

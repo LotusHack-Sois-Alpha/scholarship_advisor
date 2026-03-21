@@ -30,7 +30,7 @@ export function MainNavbar({ role }: MainNavbarProps) {
 
   const advisorLinks: NavLink[] = [
     { href: "/advisor", label: "Dashboard" },
-    { href: "/advisor/mentees", label: "Mentees" },
+    { href: "/advisor/scans", label: "Profile Scans" },
     { href: "/advisor/roadmap", label: "Roadmap" },
     { href: "/advisor/events", label: "Events" },
     { href: "/advisor/universities", label: "Universities" },
