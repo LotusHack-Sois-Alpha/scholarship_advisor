@@ -91,7 +91,6 @@ export async function submitStudentProfileScan(
         };
       }),
     );
-    console.log("upload ", uploads);
     const response = await apiRequest<{ analysis: ProfileScanAnalysis }>(
       "/profile-scans",
       {
