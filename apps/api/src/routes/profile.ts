@@ -7,12 +7,19 @@ export const profileRouter: Router = Router();
 
 /** 
  * GET /profile 
- * Fetches all students for the advisor filter.
+ * Fetches all student profiles from student_profiles for the advisor filter.
  */
 profileRouter.get("/", async (req, res, next) => {
   try {
-    const allStudents = await db.select().from(students);
-    res.json(allStudents);
+    const allProfiles = await db.select().from(studentProfiles);
+    // Map studentName to name for frontend compatibility
+    const mapped = allProfiles.map(p => ({
+      ...p,
+      name: p.studentName,
+      targetSchools: p.targetScholarships ? [p.targetScholarships] : [],
+      targetProgram: p.intendedMajors
+    }));
+    res.json(mapped);
   } catch (err) {
     next(err);
   }
@@ -39,22 +46,31 @@ profileRouter.get("/me", async (req, res, next) => {
 
 /** 
  * GET /profile/:id 
- * Fetches a specific student profile by ID from the students table.
+ * Fetches a specific student profile by ID from the student_profiles table.
  */
 profileRouter.get("/:id", async (req, res, next) => {
   try {
     const { id } = req.params;
-    const [student] = await db
+    const [profile] = await db
       .select()
-      .from(students)
-      .where(eq(students.id, id))
+      .from(studentProfiles)
+      .where(eq(studentProfiles.id, id))
       .limit(1);
 
-    if (!student) {
-      res.status(404).json({ error: "Student not found" });
+    if (!profile) {
+      res.status(404).json({ error: "Profile not found" });
       return;
     }
-    res.json(student);
+    
+    // Map studentName to name for frontend compatibility
+    const mapped = {
+      ...profile,
+      name: profile.studentName,
+      targetSchools: profile.targetScholarships ? [profile.targetScholarships] : [],
+      targetProgram: profile.intendedMajors
+    };
+    
+    res.json(mapped);
   } catch (err) {
     next(err);
   }
@@ -88,27 +104,44 @@ profileRouter.post("/me", async (req, res, next) => {
 
 /** 
  * PUT /profile/:id
- * Updates a specific student profile by ID in the students table.
+ * Updates a specific student profile by ID in the student_profiles table.
  */
 profileRouter.put("/:id", async (req, res, next) => {
   try {
     const { id } = req.params;
     const data = req.body;
     
-    // In students table, we might have slightly different names for fields if coming from frontend
-    // roadmap-page.tsx sends { targetSchools, targetProgram }
+    // Map frontend fields (targetSchools, targetProgram) to studentProfiles fields if needed
+    const updateData: any = { ...data };
+    if (data.targetSchools && Array.isArray(data.targetSchools)) {
+       updateData.targetScholarships = data.targetSchools[0];
+       delete updateData.targetSchools;
+    }
+    if (data.targetProgram) {
+       updateData.intendedMajors = data.targetProgram;
+       delete updateData.targetProgram;
+    }
     
     const [updated] = await db
-      .update(students)
-      .set(data)
-      .where(eq(students.id, id))
+      .update(studentProfiles)
+      .set(updateData)
+      .where(eq(studentProfiles.id, id))
       .returning();
 
     if (!updated) {
-      res.status(404).json({ error: "Student not found" });
+      res.status(404).json({ error: "Profile not found" });
       return;
     }
-    res.json(updated);
+    
+    // Map back for response
+    const mapped = {
+      ...updated,
+      name: updated.studentName,
+      targetSchools: updated.targetScholarships ? [updated.targetScholarships] : [],
+      targetProgram: updated.intendedMajors
+    };
+    
+    res.json(mapped);
   } catch (err) {
     next(err);
   }

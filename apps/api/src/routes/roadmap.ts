@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
-import { students, roadmapTasks } from "../db/schema";
+import { studentProfiles, roadmaps, roadmapTasks } from "../db/schema";
 import { openai } from "../services/openai/client";
 import {
   buildRoadmapSystemPrompt,
@@ -40,26 +40,37 @@ roadmapRouter.post(
       const { studentId } = req.params;
       const { currentRoadmap } = req.body;
 
-      // 1. Fetch student profile
+      // 1. Fetch student profile from student_profiles
       const [student] = await db
         .select()
-        .from(students)
-        .where(eq(students.id, studentId))
+        .from(studentProfiles)
+        .where(eq(studentProfiles.id, studentId))
         .limit(1);
 
       if (!student) {
-        res.status(404).json({ error: "Student not found" });
+        res.status(404).json({ error: "Student profile not found" });
         return;
       }
 
-      // 2. Build prompts
+      // 2. Build prompts utilizing rich profile data
       const profile: StudentProfileInput = {
-        name: student.name,
+        name: student.studentName,
         gradeLevel: student.gradeLevel,
-        gpa: student.gpa,
-        fieldsOfInterest: student.fieldsOfInterest,
-        targetSchools: student.targetSchools,
-        targetProgram: student.targetProgram,
+        targetScholarships: student.targetScholarships,
+        intendedMajors: student.intendedMajors,
+        background: student.background,
+        consultantNotes: student.consultantNotes,
+        aiAnalysisSummary: student.aiAnalysisSummary,
+        aiAnalysisStrengths: student.aiAnalysisStrengths,
+        aiAnalysisWeaknesses: student.aiAnalysisWeaknesses,
+        aiAnalysisRecommendedActions: student.aiAnalysisRecommendedActions,
+        academicScore: student.academicScore,
+        leadershipScore: student.leadershipScore,
+        impactScore: student.impactScore,
+        consistencyScore: student.consistencyScore,
+        researchScore: student.researchScore,
+        communicationScore: student.communicationScore,
+        profileStrength: student.profileStrength,
       };
 
       const systemPrompt = buildRoadmapSystemPrompt();
@@ -122,15 +133,34 @@ roadmapRouter.post(
       const parsed = JSON.parse(raw);
       const validated = roadmapResponseSchema.parse(parsed);
 
-      // 5. Delete existing roadmap tasks for this student
+      // 5. Ensure roadmap record exists for this student profile
+      let [roadmap] = await db
+        .select()
+        .from(roadmaps)
+        .where(eq(roadmaps.studentProfileId, studentId))
+        .limit(1);
+
+      if (!roadmap) {
+        [roadmap] = await db
+          .insert(roadmaps)
+          .values({ studentProfileId: studentId })
+          .returning();
+      } else {
+        await db
+          .update(roadmaps)
+          .set({ updatedAt: new Date() })
+          .where(eq(roadmaps.id, roadmap.id));
+      }
+
+      // 6. Delete existing roadmap tasks for this roadmap
       await db
         .delete(roadmapTasks)
-        .where(eq(roadmapTasks.studentId, studentId));
+        .where(eq(roadmapTasks.roadmapId, roadmap.id));
 
-      // 6. Map validated phases to rows for database insertion
+      // 7. Map validated phases to rows for database insertion
       const rows = validated.phases.flatMap((phase) =>
         phase.tasks.map((task) => ({
-          studentId,
+          roadmapId: roadmap.id,
           phase: phase.phase,
           phaseName: phase.phaseName,
           title: task.taskName,
@@ -142,7 +172,7 @@ roadmapRouter.post(
         }))
       );
 
-      // 7. Insert new tasks and get the inserted rows with IDs
+      // 8. Insert new tasks
       let insertedTasks: any[] = [];
       if (rows.length > 0) {
         insertedTasks = await db.insert(roadmapTasks).values(rows).returning();
@@ -176,7 +206,7 @@ roadmapRouter.post(
       // Convert to sorted array
       const phases = Object.values(grouped).sort((a: any, b: any) => a.phase - b.phase);
 
-      // 8. Return the structured response
+      // 9. Return the structured response
       res.json({ roadmap: { phases } });
     } catch (error) {
       console.error("Error generating roadmap:", error);
@@ -199,10 +229,22 @@ roadmapRouter.get(
     try {
       const { studentId } = req.params;
 
+      // Find the roadmap for this student profile
+      const [roadmap] = await db
+        .select()
+        .from(roadmaps)
+        .where(eq(roadmaps.studentProfileId, studentId))
+        .limit(1);
+
+      if (!roadmap) {
+        res.json({ roadmap: { phases: [] } });
+        return;
+      }
+
       const tasks = await db
         .select()
         .from(roadmapTasks)
-        .where(eq(roadmapTasks.studentId, studentId));
+        .where(eq(roadmapTasks.roadmapId, roadmap.id));
 
       // Group by phase
       const grouped = tasks.reduce(
@@ -236,6 +278,100 @@ roadmapRouter.get(
     } catch (error) {
       console.error("Error fetching roadmap:", error);
       res.status(500).json({ error: "Failed to fetch roadmap" });
+    }
+  }
+);
+
+// ─── PUT /roadmap/:studentId ────────────────────────────────────────────────
+// Manually save/update a roadmap (manual tasks or status changes)
+roadmapRouter.put(
+  "/:studentId",
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { studentId } = req.params;
+      const { roadmap: roadmapData } = req.body; // Expects { phases: [...] }
+
+      if (!roadmapData || !roadmapData.phases) {
+        res.status(400).json({ error: "No roadmap data provided" });
+        return;
+      }
+
+      // 1. Ensure roadmap record exists for this student profile
+      let [roadmap] = await db
+        .select()
+        .from(roadmaps)
+        .where(eq(roadmaps.studentProfileId, studentId))
+        .limit(1);
+
+      if (!roadmap) {
+        [roadmap] = await db
+          .insert(roadmaps)
+          .values({ studentProfileId: studentId })
+          .returning();
+      } else {
+        await db
+          .update(roadmaps)
+          .set({ updatedAt: new Date() })
+          .where(eq(roadmaps.id, roadmap.id));
+      }
+
+      // 2. Delete existing roadmap tasks for this roadmap
+      await db
+        .delete(roadmapTasks)
+        .where(eq(roadmapTasks.roadmapId, roadmap.id));
+
+      // 3. Map phases to rows
+      const rows = roadmapData.phases.flatMap((phase: any) =>
+        phase.tasks.map((task: any) => ({
+          roadmapId: roadmap.id,
+          phase: phase.phase,
+          phaseName: phase.phaseName,
+          title: task.taskName,
+          description: task.description || "",
+          date: task.date,
+          status: task.status || "not_started",
+          priorityLabel: task.priority || "medium",
+          weight: task.weight || 0,
+        }))
+      );
+
+      // 4. Insert new tasks
+      let insertedTasks: any[] = [];
+      if (rows.length > 0) {
+        insertedTasks = await db.insert(roadmapTasks).values(rows).returning();
+      }
+
+      // Group for response
+      const grouped = insertedTasks.reduce(
+        (acc: Record<number, any>, task: any) => {
+          const key = task.phase;
+          if (!acc[key]) {
+            acc[key] = {
+              phase: task.phase,
+              phaseName: task.phaseName,
+              tasks: [],
+            };
+          }
+          acc[key].tasks.push({
+            id: task.id,
+            taskName: task.title,
+            description: task.description,
+            date: task.date,
+            priority: task.priorityLabel,
+            weight: task.weight,
+            status: task.status,
+          });
+          return acc;
+        },
+        {} as Record<number, { phase: number; phaseName: string; tasks: any[] }>
+      );
+
+      const phases = Object.values(grouped).sort((a: any, b: any) => a.phase - b.phase);
+
+      res.json({ message: "Roadmap saved successfully", roadmap: { phases } });
+    } catch (error) {
+      console.error("Error saving roadmap:", error);
+      res.status(500).json({ error: "Failed to save roadmap" });
     }
   }
 );

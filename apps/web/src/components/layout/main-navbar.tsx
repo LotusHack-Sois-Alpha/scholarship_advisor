@@ -22,18 +22,18 @@ export function MainNavbar({ role }: MainNavbarProps) {
 
   const studentLinks: NavLink[] = [
     { href: "/student", label: "Dashboard" },
-    { href: "/student/profile", label: "Profile" },
+    { href: "/student/profiles", label: "Profile" },
     { href: "/student/roadmap", label: "Roadmap" },
     { href: "/student/events", label: "Events" },
-    { href: "/student/universities", label: "Universities" },
+    { href: "/student/universities", label: "University" },
   ];
 
   const advisorLinks: NavLink[] = [
     { href: "/advisor", label: "Dashboard" },
-    { href: "/advisor/scans", label: "Profile Scans" },
+    { href: "/advisor/student_profiles", label: "Student Profiles" },
     { href: "/advisor/roadmap", label: "Roadmap" },
     { href: "/advisor/events", label: "Events" },
-    { href: "/advisor/universities", label: "Universities" },
+    { href: "/advisor/universities", label: "University" },
   ];
 
   const links = role === "student" ? studentLinks : advisorLinks;
